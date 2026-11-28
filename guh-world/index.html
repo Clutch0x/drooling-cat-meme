@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#102b3d">
 <title>GUH WORLD — UNEMPLOYMENT</title>
+<meta name="description" content="run from responsibility. rescue the cats. never clock in.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://droolingcatmeme.com/guh-world/">
+<meta property="og:title" content="GUH WORLD — UNEMPLOYMENT">
+<meta property="og:description" content="run from responsibility. rescue the cats. never clock in.">
+<meta property="og:image" content="https://droolingcatmeme.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GUH WORLD — UNEMPLOYMENT">
+<meta name="twitter:description" content="run from responsibility. rescue the cats. never clock in.">
+<meta name="twitter:image" content="https://droolingcatmeme.com/og-image.jpg">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080c13;color:#f4f8ff;font-family:ui-rounded,system-ui,-apple-system,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #gameWrap{height:100dvh;min-height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(env(safe-area-inset-top) + 9px) 12px calc(env(safe-area-inset-bottom) + 9px);background:radial-gradient(ellipse 95% 70% at 50% 35%,#1a2635 0%,#0d1520 55%,#080c13 100%)}
@@ -72,6 +82,27 @@
   margin-left:3px;
   background-size:24px 26px;
 }
+#overlay{display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:manipulation}
+#panel{max-height:none;margin:auto;flex:0 0 auto}
+.lb{max-height:min(30vh,240px)}
+#panel.ranks{padding:16px 12px 12px}
+#panel.ranks h1{font-size:34px;margin:6px 0 2px}
+#panel.ranks .reset{margin:4px 0}
+#panel button.ghost{background:transparent;color:#d7f4ff;border:1px solid #8fd4ea;box-shadow:none;margin-top:8px;min-height:46px}
+.lbRow{padding:5px 8px}
+#panel .tabs{display:flex;gap:8px;margin:8px 0 0}
+#panel .tabs button{width:auto;flex:1;min-height:42px;margin:0;font-size:11px;box-shadow:none;background:#143044;color:#d7f4ff;border-color:#7ec8de}
+#panel .tabs button.on{background:linear-gradient(#a5edfa,#62c6e7);color:#0c2d40}
+.reset{font-size:9px;letter-spacing:1px;color:#9ec4d6;margin:6px 0 8px}
+.lb{max-height:38vh;overflow:auto;text-align:left;margin:0 0 8px}
+.lbRow{display:flex;gap:8px;align-items:baseline;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:800;color:#d5e7f2}
+.lbRow.me{background:#1a4d66}
+.lbRow i{color:#8adbf4;width:32px;flex:none;font-style:normal}
+.lbRow b{margin-left:auto;font-variant-numeric:tabular-nums}
+.lbSoon{padding:12px 4px;color:#c5d9e6;font-size:12px;font-weight:800;letter-spacing:.6px}
+.namebox{margin:0 0 12px}
+#panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation}
+.nameErr{min-height:1.1em;margin:6px 0 8px;color:#ffb7c9;font-size:11px;font-weight:800;letter-spacing:.4px}
 
 </style>
 </head>
@@ -83,9 +114,10 @@
   <div id="hud"><div class="score"><small>DISTANCE</small><strong id="distance">0m</strong><small id="best">BEST 0m</small></div><div class="stats"><span class="stat crewStat"><span class="statLabel">DROOL CREW</span><b id="cats">0</b></span><span class="stat roseStat"><span class="roseMark" aria-hidden="true"></span><b id="roses">0</b></span></div></div>
   <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div><button id="mute" type="button" aria-label="Toggle sound">SFX</button>
   
-  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">JUMP</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">DASH</span></button></div><div id="overlay"><section id="panel"><span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><small>ONE LIFE · A TO JUMP · B TO DASH</small></section></div>
+  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">JUMP</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">DASH</span></button></div><div id="overlay"><section id="panel"><span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>ONE LIFE · A TO JUMP · B TO DASH</small></section></div>
  </div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 'use strict';
 const canvas=document.getElementById('game'),g=canvas.getContext('2d');
@@ -104,8 +136,33 @@ function unlockSound(){try{if(!audio)audio=new(window.AudioContext||window.webki
 function save(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
 function load(k){try{return Number(localStorage.getItem(k))||0}catch(e){return 0}}
 best=load('guh_unemployment_v2_best');bestCats=load('guh_unemployment_v2_cats');
+let runStarted=0,lastDead=null,pendingName=null,boardFrom='menu';
+const SUPABASE_URL='https://jgpolvnqzuvtwahecrcn.supabase.co';
+const SUPABASE_KEY='sb_publishable_x-YausLydZP3oCRralx74A_pI_GExEq';
+const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const NAME_RE=/^[A-Za-z0-9_]{1,15}$/;
+const BAD_NAMES=['ass','fuck','shit','bitch','cunt','dick','cock','porn','nazi','rape','slut','whore','fag','faggot','nigger','nigga','retard','kike','spic','chink','tranny','asshole','bastard'];
+function playerId(){
+ try{
+  let id=localStorage.getItem('guh_player_id');
+  if(!id){
+   id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.random()*16|0;return (c==='x'?n:(n&3|8)).toString(16)});
+   localStorage.setItem('guh_player_id',id);
+  }
+  return id;
+ }catch(e){return ''}
+}
+function playerName(){try{return localStorage.getItem('guh_player_name')||''}catch(e){return ''}}
+function cleanName(raw){
+ const name=String(raw||'').trim();
+ if(!NAME_RE.test(name)) return {ok:false,error:'LETTERS, NUMBERS, OR _'};
+ const low=name.toLowerCase();
+ if(BAD_NAMES.some(w=>low===w||(w.length>=4&&low.includes(w)))) return {ok:false,error:'PICK ANOTHER NAME'};
+ return {ok:true,name};
+}
 function start(){
  unlockSound();
+ runStarted=Date.now();
  state='play';frame=0;cam=0;worldEnd=0;seed=Date.now()>>>0;
  platforms=[];roses=[];cats=[];drops=[];particles=[];generated=0;nextPowerAt=24+Math.floor(rand()*7);
  p={x:85,y:START_Y-55,w:39,h:55,vy:0,grounded:true,coyote:8,jumpBuffer:0,jumpAge:0,dash:0,cooldown:0,power:0,followers:0,roses:0,trail:[],distance:0};
@@ -150,11 +207,149 @@ function updateHud(){
 }
 function end(){
  if(state!=='play')return;state='dead';tone(165,.22);
- const d=Math.floor(p.distance/10);best=Math.max(best,d);bestCats=Math.max(bestCats,p.followers);
+ const d=Math.floor(p.distance/10);
+ const runMs=Math.max(1,Date.now()-runStarted);
+ const fresh=d>best&&d>0;
+ best=Math.max(best,d);bestCats=Math.max(bestCats,p.followers);
  save('guh_unemployment_v2_best',best);save('guh_unemployment_v2_cats',bestCats);
- el('overlay').style.display='grid';
- el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+d+'m SURVIVED</h2><p>BEST '+best+'m · DROOL CREW '+p.followers+' (RECORD '+bestCats+') · ROSES '+(p.roses||0)+'</p><button id="again" type="button">TRY AGAIN</button><small>one life. no job.</small>';
+ lastDead={d,followers:p.followers,roses:p.roses||0,best,bestCats};
+ pendingName=fresh?{d,runMs}:null;
+ const known=playerName();
+ if(fresh&&known) submitScore(d,runMs,known);
+ showDead();
+}
+function showMenu(){
+ state='menu';
+ el('panel').classList.remove('ranks');
+ el('overlay').style.display='flex';
+ el('panel').innerHTML='<span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>ONE LIFE · A TO JUMP · B TO DASH</small>';
+ el('start').onclick=start;
+ el('openBoard').onclick=()=>openBoard('week');
+}
+function showDead(){
+ const info=lastDead||{d:0,followers:0,roses:0,best,bestCats};
+ state='dead';
+ el('panel').classList.remove('ranks');
+ el('overlay').style.display='flex';
+ el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
  el('again').onclick=start;
+ el('openBoard').onclick=()=>openBoard('week');
+ if(pendingName && !playerName()) showNameForm(pendingName.d,pendingName.runMs);
+}
+function showNameForm(d,runMs){
+ const box=document.createElement('div');
+ box.className='namebox';
+ const label=document.createElement('p');
+ label.textContent='NEW BEST. CLAIM A NAME.';
+ const input=document.createElement('input');
+ input.id='nameInput';
+ input.maxLength=15;
+ input.placeholder='YOUR_NAME';
+ input.autocomplete='off';
+ input.autocapitalize='none';
+ input.spellcheck=false;
+ const err=document.createElement('div');
+ err.className='nameErr';
+ const btn=document.createElement('button');
+ btn.type='button';
+ btn.textContent='SAVE NAME';
+ async function saveName(){
+  const check=cleanName(input.value);
+  if(!check.ok){err.textContent=check.error;return}
+  btn.disabled=true;
+  const res=await submitScore(d,runMs,check.name);
+  if(res&&res.error==='name_taken'){err.textContent='THAT NAME IS TAKEN';btn.disabled=false;return}
+  if(res&&res.error==='profanity'){err.textContent='PICK ANOTHER NAME';btn.disabled=false;return}
+  if(res&&res.error==='invalid_name'){err.textContent='LETTERS, NUMBERS, OR _';btn.disabled=false;return}
+  if(res&&res.error==='too_fast'){err.textContent='THAT RUN DID NOT COUNT';btn.disabled=false;return}
+  if(res&&res.error==='rate'){err.textContent='EASY. TRY AGAIN IN A MINUTE';btn.disabled=false;return}
+  try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
+  pendingName=null;
+  err.textContent=(res&&res.ok&&res.weekly_rank)?('WEEKLY #'+res.weekly_rank):'SAVED HERE. LEADERBOARD COMING SOON.';
+  btn.remove();
+  input.disabled=true;
+ }
+ btn.onclick=saveName;
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveName()}});
+ box.append(label,input,err,btn);
+ el('again').before(box);
+ input.focus();
+}
+async function submitScore(distance,runMs,name){
+ if(!sb) return {ok:false,error:'offline'};
+ try{
+  const {data,error}=await sb.rpc('submit_guh_score',{player_id:playerId(),name,distance,run_ms:runMs});
+  if(error||!data) return {ok:false,error:'offline'};
+  return data;
+ }catch(e){return {ok:false,error:'offline'}}
+}
+function openBoard(which){
+ boardFrom=state==='dead'?'dead':'menu';
+ const week=which!=='all';
+ const panel=el('panel');
+ panel.className='';
+ panel.classList.add('ranks');
+ panel.innerHTML='<span class="eyebrow">THE DROOL IS ETERNAL</span><h1>RANKS</h1><div class="tabs"><button type="button" id="tabWeek">THIS WEEK</button><button type="button" id="tabAll">ALL TIME</button></div><p class="reset" id="resetLabel"></p><div class="lb" id="lb"></div><div id="lbMe"></div><button type="button" id="closeBoard" class="ghost">BACK</button>';
+ el('tabWeek').classList.toggle('on',week);
+ el('tabAll').classList.toggle('on',!week);
+ el('tabWeek').onclick=()=>openBoard('week');
+ el('tabAll').onclick=()=>openBoard('all');
+ el('resetLabel').textContent=week?'resets Monday 00:00 UTC':'';
+ el('closeBoard').onclick=()=>{if(boardFrom==='dead') showDead(); else showMenu()};
+ fillBoard(week?'guh_weekly':'guh_alltime');
+}
+let boardToken=0;
+async function fillBoard(view){
+ const token=++boardToken;
+ const box=el('lb');
+ if(!box) return;
+ box.textContent='';
+ if(!sb){const p=document.createElement('div');p.className='lbSoon';p.textContent='LEADERBOARD COMING SOON';box.appendChild(p);return}
+ const top=await sb.from(view).select('player_id,name,distance,place').order('place',{ascending:true}).limit(25);
+ if(token!==boardToken||!el('lb')) return;
+ if(top.error){const p=document.createElement('div');p.className='lbSoon';p.textContent='LEADERBOARD COMING SOON';box.appendChild(p);return}
+ const rows=top.data||[];
+ const id=playerId();
+ let mine=null;
+ if(id){
+  const own=await sb.from(view).select('player_id,name,distance,place').eq('player_id',id).maybeSingle();
+  if(token!==boardToken||!el('lb')) return;
+  if(!own.error) mine=own.data;
+ }
+ const live=el('lb');
+ if(token!==boardToken||!live) return;
+ if(!rows.length && !mine){const p=document.createElement('div');p.className='lbSoon';p.textContent='NO RUNS YET';live.appendChild(p);return}
+ const seen=new Set();
+ rows.forEach(row=>{seen.add(row.player_id);live.appendChild(boardRow(row,id))});
+ const pin=el('lbMe');
+ if(pin) pin.textContent='';
+ if(mine && !seen.has(mine.player_id) && pin){
+  const gap=document.createElement('div');
+  gap.className='lbSoon';
+  gap.textContent='···';
+  pin.appendChild(gap);
+  pin.appendChild(boardRow(mine,id));
+ }
+ fitBoard();
+}
+function fitBoard(){
+ const lb=el('lb'), back=el('closeBoard'), controls=el('controls'), pin=el('lbMe');
+ if(!lb||!back||!controls) return;
+ const pinH=pin?pin.getBoundingClientRect().height:0;
+ const room=controls.getBoundingClientRect().top-lb.getBoundingClientRect().top-back.getBoundingClientRect().height-pinH-22;
+ lb.style.maxHeight=Math.max(72, Math.floor(room))+'px';
+}
+function boardRow(row,id){
+ const line=document.createElement('div');
+ line.className='lbRow'+(row.player_id===id?' me':'');
+ const place=document.createElement('i');
+ place.textContent=String(row.place);
+ const name=document.createElement('span');
+ name.textContent=row.name;
+ const dist=document.createElement('b');
+ dist.textContent=Number(row.distance).toLocaleString('en-US')+'m';
+ line.append(place,name,dist);
+ return line;
 }
 function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function update(){
@@ -305,7 +500,7 @@ function draw(){
 
 }
 const keyMap={Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyX:'dash'};
-window.addEventListener('keydown',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}if(e.code==='Enter'&&state!=='play')start()});
+window.addEventListener('keydown',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}if(e.code==='Enter'&&state!=='play'&&e.target.tagName!=='INPUT'&&!el('lb'))start()});
 window.addEventListener('keyup',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=false;sync();e.preventDefault()}});
 const pointers=new Map();
 const touchHeld={jump:false,dash:false};
@@ -336,8 +531,9 @@ for(const k of ['jump','dash']){
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('blur',()=>{pointers.clear();for(const k in keyboardHeld)keyboardHeld[k]=false;sync()});
-el('start').onclick=start;
 el('mute').onclick=()=>{sound=!sound;el('mute').textContent=sound?'SFX':'OFF'};
+el('start').onclick=start;
+el('openBoard').onclick=()=>openBoard('week');
 p={distance:0,followers:0,roses:0,power:0,trail:[]};
 function loop(now){if(!last)last=now;acc+=Math.min(80,now-last);last=now;let steps=0;while(acc>=1000/60&&steps++<4){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

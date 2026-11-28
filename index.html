@@ -47,6 +47,16 @@ button,input{font:inherit;color:inherit}
 .sermon{font-size:20px;line-height:1.5;margin:22px 0 0;max-width:560px}
 .sermon mark{background:linear-gradient(transparent 55%,rgba(43,77,255,.35) 55%);color:inherit}
 .cta{display:flex;align-items:center;gap:26px;margin-top:28px;flex-wrap:wrap}
+a.guhplay{background:var(--ink);color:var(--paper);box-shadow:6px 7px 0 var(--red);transform:rotate(1.4deg);text-decoration:none}
+a.guhplay:before{border-color:rgba(239,228,207,.55)}
+.guh-top{display:block;margin-top:18px;max-width:340px;background:#fbf8f1;color:inherit;text-decoration:none;border:2px solid var(--ink);box-shadow:5px 6px 0 var(--blue);padding:10px 12px 12px;transform:rotate(-1deg)}
+.guh-top[hidden]{display:none !important}
+.guh-top-k{display:block;font-family:'Bowlby One',sans-serif;font-size:12px;letter-spacing:.08em;color:var(--blue)}
+.guh-top-t{display:block;font-family:Caveat,cursive;font-size:28px;line-height:1;color:var(--red);margin-bottom:6px}
+.guh-top ol{list-style:none;margin:0;padding:0}
+.guh-top li{display:flex;gap:8px;align-items:baseline;font-family:'Special Elite',monospace;font-size:14px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.2)}
+.guh-top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guh-top li b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
 .stampbtn{position:relative;display:inline-block;font-family:'Bowlby One',sans-serif;font-size:26px;text-transform:uppercase;padding:22px 30px;color:#fff;background:var(--blue);border:0;border-radius:6px;transform:rotate(-2deg);box-shadow:6px 7px 0 var(--ink);letter-spacing:.02em;cursor:pointer;text-align:center}
 .stampbtn:before{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.7);border-radius:4px;pointer-events:none}
 .stampbtn:active{transform:rotate(-1deg) translate(2px,2px);box-shadow:3px 3px 0 var(--ink)}
@@ -161,6 +171,7 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
  .seal{width:96px;height:96px;font-size:10px;right:-14px;bottom:-66px}.rays{inset:-20px}.halo{top:-60px;height:70px}.scrawl{display:none}
  .frak{font-size:66px}.cutout{font-size:20px}.cutout b:nth-child(4){font-size:26px}
  .sermon{font-size:17px}.stampbtn{font-size:20px;padding:18px 20px}
+ .guh-top{max-width:100%}.guh-top-t{font-size:26px}
  .board{grid-template-columns:1fr 1fr;gap:26px 16px}.pin p{font-size:19px;right:62px}.pin-vote{font-size:18px;right:4px}
  h2{font-size:56px}.lore{grid-template-columns:1fr}
  .c1{left:-30px}.c2{left:-4px}
@@ -197,7 +208,13 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     <div class="cta">
       <button type="button" class="stampbtn" id="openSubmit">submit your meme 💧</button>
       <span class="hand">↖ leave an offering</span>
+      <a class="stampbtn guhplay" href="guh-world/">play guh world</a>
     </div>
+    <a class="guh-top" id="guhTop5" href="guh-world/" hidden>
+      <span class="guh-top-k">GUH WORLD</span>
+      <span class="guh-top-t">all-time top 5</span>
+      <ol id="guhTop5List"></ol>
+    </a>
   </div>
   <div class="altar">
     <div class="rays"></div>
@@ -821,6 +838,7 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
   }
 
   initVisitors();
+  loadGuhTop();
 
   function fmtCount(n){
     const value = Number(n);
@@ -856,6 +874,31 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     }
     if(counted) readTotal();
     else countOnce();
+  }
+
+  async function loadGuhTop(){
+    const box = document.getElementById('guhTop5');
+    const list = document.getElementById('guhTop5List');
+    if(!box || !list || !sbClient) return;
+    const { data, error } = await sbClient.from('guh_alltime').select('name,distance,place').order('place', { ascending: true }).limit(5);
+    if(error || !data) return;
+    list.textContent = '';
+    if(!data.length){
+      const li = document.createElement('li');
+      li.textContent = 'the board is bare';
+      list.appendChild(li);
+    }else{
+      data.forEach((row) => {
+        const li = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = String(row.place) + '. ' + (row.name || '');
+        const dist = document.createElement('b');
+        dist.textContent = fmtCount(row.distance) + 'm';
+        li.append(name, dist);
+        list.appendChild(li);
+      });
+    }
+    box.hidden = false;
   }
 })();
 </script>
