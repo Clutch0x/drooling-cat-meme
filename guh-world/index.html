@@ -153,6 +153,12 @@ function playerId(){
  }catch(e){return ''}
 }
 function playerName(){try{return localStorage.getItem('guh_player_name')||''}catch(e){return ''}}
+function claimedBest(){try{return Number(localStorage.getItem('guh_score_sent'))||0}catch(e){return 0}}
+function claimMs(distance, observed){
+ const stored=load('guh_unemployment_v2_best_ms');
+ const floor=Math.ceil(Math.max(distance,1)/50*1000);
+ return Math.max(observed||0, stored||0, floor, 1000);
+}
 function cleanName(raw){
  const name=String(raw||'').trim();
  if(!NAME_RE.test(name)) return {ok:false,error:'LETTERS, NUMBERS, OR _'};
@@ -208,14 +214,18 @@ function updateHud(){
 function end(){
  if(state!=='play')return;state='dead';tone(165,.22);
  const d=Math.floor(p.distance/10);
- const runMs=Math.max(1,Date.now()-runStarted);
+ const runMs=Math.max(1,Date.now()-(runStarted||Date.now()));
  const fresh=d>best&&d>0;
- best=Math.max(best,d);bestCats=Math.max(bestCats,p.followers);
- save('guh_unemployment_v2_best',best);save('guh_unemployment_v2_cats',bestCats);
+ if(fresh){
+  best=d;
+  save('guh_unemployment_v2_best',best);
+  save('guh_unemployment_v2_best_ms',runMs);
+ }
+ bestCats=Math.max(bestCats,p.followers);
+ save('guh_unemployment_v2_cats',bestCats);
  lastDead={d,followers:p.followers,roses:p.roses||0,best,bestCats};
- pendingName=fresh?{d,runMs}:null;
- const known=playerName();
- if(fresh&&known) submitScore(d,runMs,known);
+ const unclaimed=best>0&&best>claimedBest();
+ pendingName=unclaimed?{d:best,runMs:claimMs(best,fresh?runMs:0),fresh}:null;
  showDead();
 }
 function showMenu(){
@@ -234,13 +244,14 @@ function showDead(){
  el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
  el('again').onclick=start;
  el('openBoard').onclick=()=>openBoard('week');
- if(pendingName && !playerName()) showNameForm(pendingName.d,pendingName.runMs);
+ if(pendingName) showNameForm(pendingName.d,pendingName.runMs,pendingName.fresh);
 }
-function showNameForm(d,runMs){
+function showNameForm(d,runMs,fresh){
+ if(el('nameInput')) return;
  const box=document.createElement('div');
  box.className='namebox';
  const label=document.createElement('p');
- label.textContent='NEW BEST. CLAIM A NAME.';
+ label.textContent=fresh?'NEW BEST. CLAIM A NAME.':('CLAIM YOUR BEST. '+d+'m');
  const input=document.createElement('input');
  input.id='nameInput';
  input.maxLength=15;
@@ -248,6 +259,7 @@ function showNameForm(d,runMs){
  input.autocomplete='off';
  input.autocapitalize='none';
  input.spellcheck=false;
+ input.value=playerName();
  const err=document.createElement('div');
  err.className='nameErr';
  const btn=document.createElement('button');
@@ -258,16 +270,20 @@ function showNameForm(d,runMs){
   if(!check.ok){err.textContent=check.error;return}
   btn.disabled=true;
   const res=await submitScore(d,runMs,check.name);
-  if(res&&res.error==='name_taken'){err.textContent='THAT NAME IS TAKEN';btn.disabled=false;return}
-  if(res&&res.error==='profanity'){err.textContent='PICK ANOTHER NAME';btn.disabled=false;return}
-  if(res&&res.error==='invalid_name'){err.textContent='LETTERS, NUMBERS, OR _';btn.disabled=false;return}
-  if(res&&res.error==='too_fast'){err.textContent='THAT RUN DID NOT COUNT';btn.disabled=false;return}
-  if(res&&res.error==='rate'){err.textContent='EASY. TRY AGAIN IN A MINUTE';btn.disabled=false;return}
-  try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
-  pendingName=null;
-  err.textContent=(res&&res.ok&&res.weekly_rank)?('WEEKLY #'+res.weekly_rank):'SAVED HERE. LEADERBOARD COMING SOON.';
-  btn.remove();
-  input.disabled=true;
+  if(res&&res.ok){
+   try{
+    localStorage.setItem('guh_player_name',check.name);
+    localStorage.setItem('guh_score_sent',String(d));
+   }catch(e){}
+   pendingName=null;
+   err.textContent=res.weekly_rank?('WEEKLY #'+res.weekly_rank):'ON THE BOARD';
+   btn.remove();
+   input.disabled=true;
+   return;
+  }
+  const why={name_taken:'THAT NAME IS TAKEN',profanity:'PICK ANOTHER NAME',invalid_name:'LETTERS, NUMBERS, OR _',too_fast:'THAT RUN DID NOT COUNT',rate:'EASY. TRY AGAIN IN A MINUTE',banned:'THAT NAME IS BLOCKED'};
+  err.textContent=(res&&why[res.error])||'THE BOARD DID NOT TAKE THAT. TRY AGAIN.';
+  btn.disabled=false;
  }
  btn.onclick=saveName;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveName()}});
