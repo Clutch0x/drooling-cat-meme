@@ -101,7 +101,12 @@
 .lbRow b{margin-left:auto;font-variant-numeric:tabular-nums}
 .lbSoon{padding:12px 4px;color:#c5d9e6;font-size:12px;font-weight:800;letter-spacing:.6px}
 .namebox{margin:0 0 12px}
-#panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation}
+#panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation;-webkit-user-select:text;user-select:text}
+.topActions{display:flex;align-items:center;gap:8px}
+#helpToggle{min-height:32px;padding:6px 10px;border-radius:999px;border:1px solid #66859960;background:#142835;color:#d7eef8;font:inherit;font-size:10px;font-weight:900;letter-spacing:1px;cursor:pointer}
+#helpPop{width:min(100% - 24px,480px);box-sizing:border-box;margin:0 auto 8px;padding:8px 12px;border:1px solid #9cdeee55;border-radius:12px;background:#102333f2;color:#d7eef8;font-size:11px;line-height:1.45;font-weight:800;letter-spacing:.3px}
+#helpPop[hidden]{display:none !important}
+#helpPop p{margin:2px 0}#helpPop b{color:#8adbf4;margin-right:6px}
 .nameErr{min-height:1.1em;margin:6px 0 8px;color:#ffb7c9;font-size:11px;font-weight:800;letter-spacing:.4px}
 
 </style>
@@ -109,7 +114,12 @@
 <body>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <main id="gameWrap">
- <header id="topbar"><div class="brand"><div><b>GUH WORLD</b><small>UNEMPLOYMENT · ARCADE</small></div></div><span class="tag"><span class="liveDot"></span> ONE LIFE</span></header>
+ <header id="topbar"><div class="brand"><div><b>GUH WORLD</b><small>UNEMPLOYMENT · ARCADE</small></div></div><div class="topActions"><button type="button" id="helpToggle" aria-expanded="false" aria-controls="helpPop">controls</button><span class="tag"><span class="liveDot"></span> ONE LIFE</span></div></header>
+ <div id="helpPop" hidden>
+  <p><b>JUMP</b>space, up arrow, W, or the A button</p>
+  <p><b>DASH</b>shift, X, or the B button</p>
+  <p><b>SOUND</b>the SFX button mutes the game</p>
+ </div>
  <div id="stage"><canvas id="game" width="480" height="640" aria-label="GUH WORLD game"></canvas>
   <div id="hud"><div class="score"><small>DISTANCE</small><strong id="distance">0m</strong><small id="best">BEST 0m</small></div><div class="stats"><span class="stat crewStat"><span class="statLabel">DROOL CREW</span><b id="cats">0</b></span><span class="stat roseStat"><span class="roseMark" aria-hidden="true"></span><b id="roses">0</b></span></div></div>
   <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div><button id="mute" type="button" aria-label="Toggle sound">SFX</button>
@@ -244,7 +254,20 @@ function showDead(){
  el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
  el('again').onclick=start;
  el('openBoard').onclick=()=>openBoard('week');
- if(pendingName) showNameForm(pendingName.d,pendingName.runMs,pendingName.fresh);
+ const claim=pendingName;
+ if(!claim) return;
+ if(playerName()){
+  submitScore(claim.d,claim.runMs,playerName()).then(res=>{
+   if(res&&res.ok){
+    try{localStorage.setItem('guh_score_sent',String(claim.d))}catch(e){}
+    if(pendingName===claim) pendingName=null;
+    return;
+   }
+   if(state==='dead'&&pendingName===claim) showNameForm(claim.d,claim.runMs,claim.fresh);
+  });
+  return;
+ }
+ showNameForm(claim.d,claim.runMs,claim.fresh);
 }
 function showNameForm(d,runMs,fresh){
  if(el('nameInput')) return;
@@ -563,6 +586,15 @@ window.addEventListener('blur',()=>{pointers.clear();for(const k in keyboardHeld
 el('mute').onclick=()=>{sound=!sound;el('mute').textContent=sound?'SFX':'OFF'};
 el('start').onclick=start;
 el('openBoard').onclick=()=>openBoard('week');
+function setHelp(open){
+ const pop=el('helpPop'),btn=el('helpToggle');
+ if(!pop||!btn) return;
+ pop.hidden=!open;
+ btn.setAttribute('aria-expanded',open?'true':'false');
+ try{localStorage.setItem('guh_controls_open',open?'1':'0')}catch(e){}
+}
+el('helpToggle').onclick=()=>setHelp(el('helpPop').hidden);
+try{ if(localStorage.getItem('guh_controls_open')==='1') setHelp(true); }catch(e){}
 p={distance:0,followers:0,roses:0,power:0,trail:[]};
 function loop(now){if(!last)last=now;acc+=Math.min(80,now-last);last=now;let steps=0;while(acc>=1000/60&&steps++<4){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

@@ -1,9 +1,8 @@
--- Run this once in the Supabase SQL editor for project jgpolvnqzuvtwahecrcn.
--- It replaces submit_guh_score. The first version asked Postgres to upsert
--- on the column player_id, which is also the function argument, so the
--- upsert could not see the primary key and every submit failed.
--- This version updates or inserts without that upsert. Safe to run again.
--- No tables are removed.
+-- Run this whole file once in the Supabase SQL editor (project jgpolvnqzuvtwahecrcn).
+-- Replaces submit_guh_score. The copy already run still fails: the column
+-- "hits" is also a function variable, so every submit returns
+-- "column reference hits is ambiguous". This version qualifies those columns.
+-- It does not remove any tables. Safe to run again.
 
 create or replace function public.submit_guh_score(
   player_id uuid,
@@ -26,7 +25,7 @@ declare
     'slut','whore','fag','faggot','nigger','nigga','retard','kike','spic',
     'chink','tranny','asshole','bastard'
   ];
-  hits integer;
+  n_hits integer;
   week_key text;
   existing_id uuid;
   existing_key text;
@@ -44,26 +43,26 @@ begin
     return jsonb_build_object('ok', false, 'error', 'too_fast');
   end if;
 
-  update public.guh_rate
+  update public.guh_rate as r
   set
     hits = case
-      when window_start < now() - interval '1 minute' then 1
-      else hits + 1
+      when r.window_start < now() - interval '1 minute' then 1
+      else r.hits + 1
     end,
     window_start = case
-      when window_start < now() - interval '1 minute' then now()
-      else window_start
+      when r.window_start < now() - interval '1 minute' then now()
+      else r.window_start
     end
-  where guh_rate.player_id = pid
-  returning hits into hits;
+  where r.player_id = pid
+  returning r.hits into n_hits;
 
-  if hits is null then
+  if n_hits is null then
     insert into public.guh_rate (player_id, window_start, hits)
     values (pid, now(), 1);
-    hits := 1;
+    n_hits := 1;
   end if;
 
-  if hits > 6 then
+  if n_hits > 6 then
     return jsonb_build_object('ok', false, 'error', 'rate');
   end if;
 
@@ -107,14 +106,14 @@ begin
 
   week_key := to_char((date_trunc('week', timezone('utc', now())))::date, 'YYYY-MM-DD');
 
-  update public.guh_scores
+  update public.guh_scores as s
   set distance = meters,
       run_ms = ms,
       updated_at = now(),
       removed = false
-  where guh_scores.player_id = pid
-    and period = week_key
-    and distance < meters;
+  where s.player_id = pid
+    and s.period = week_key
+    and s.distance < meters;
   if not found and not exists (
     select 1 from public.guh_scores s
     where s.player_id = pid and s.period = week_key
@@ -123,14 +122,14 @@ begin
     values (pid, week_key, meters, ms, false);
   end if;
 
-  update public.guh_scores
+  update public.guh_scores as s
   set distance = meters,
       run_ms = ms,
       updated_at = now(),
       removed = false
-  where guh_scores.player_id = pid
-    and period = 'all'
-    and distance < meters;
+  where s.player_id = pid
+    and s.period = 'all'
+    and s.distance < meters;
   if not found and not exists (
     select 1 from public.guh_scores s
     where s.player_id = pid and s.period = 'all'
