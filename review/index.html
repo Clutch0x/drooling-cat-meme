@@ -64,6 +64,10 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     <h2>on the wall</h2>
     <div id="approved"></div>
   </div>
+  <div id="lbMod" hidden>
+    <h2>leaderboard</h2>
+    <div id="scores"></div>
+  </div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -174,6 +178,92 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     await loadQueues();
   }
 
+  function scoreLabel(row){
+    const who = row.guh_players && row.guh_players.name ? row.guh_players.name : 'unknown';
+    const when = row.period === 'all' ? 'all time' : 'week of ' + row.period;
+    return { who, when, distance: Number(row.distance) || 0 };
+  }
+
+  function renderScores(rows){
+    const box = document.getElementById('scores');
+    box.textContent = '';
+    if(!rows.length){
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'no scores yet.';
+      box.appendChild(p);
+      return;
+    }
+    rows.forEach((row) => {
+      const info = scoreLabel(row);
+      const article = document.createElement('article');
+      article.className = 'card';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const who = document.createElement('b');
+      who.textContent = info.who;
+      const when = document.createElement('small');
+      when.textContent = info.when + ' · ' + info.distance.toLocaleString('en-US') + 'm';
+      meta.append(who, when);
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn red';
+      del.textContent = 'delete';
+      del.addEventListener('click', () => hideScore(row, del));
+      const ban = document.createElement('button');
+      ban.type = 'button';
+      ban.className = 'btn';
+      ban.textContent = 'ban name';
+      ban.addEventListener('click', () => banName(row, ban));
+      actions.append(del, ban);
+      article.append(meta, actions);
+      box.appendChild(article);
+    });
+  }
+
+  async function loadScores(){
+    const box = document.getElementById('scores');
+    const { data, error } = await sb.from('guh_scores').select('player_id, period, distance, run_ms, updated_at, removed, guh_players(name, banned)').eq('removed', false).order('updated_at', { ascending: false }).limit(30);
+    if(error){
+      box.textContent = '';
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'leaderboard is not in place yet.';
+      box.appendChild(p);
+      return;
+    }
+    renderScores(data || []);
+  }
+
+  async function hideScore(row, btn){
+    const info = scoreLabel(row);
+    if(!window.confirm('delete the ' + info.when + ' score from ' + info.who + '?')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('guh_scores').update({ removed: true }).eq('player_id', row.player_id).eq('period', row.period);
+    if(error){
+      setStatus('delete failed.');
+      btn.disabled = false;
+      return;
+    }
+    await loadScores();
+  }
+
+  async function banName(row, btn){
+    const info = scoreLabel(row);
+    if(!window.confirm('ban ' + info.who + '? they cannot post another score.')) return;
+    btn.disabled = true;
+    const banned = await sb.from('guh_players').update({ banned: true }).eq('player_id', row.player_id);
+    const hidden = await sb.from('guh_scores').update({ removed: true }).eq('player_id', row.player_id);
+    if(banned.error || hidden.error){
+      setStatus('ban failed.');
+      btn.disabled = false;
+      return;
+    }
+    await loadScores();
+  }
+
   async function removeRow(row, btn){
     const label = handleOf(row);
     if(!window.confirm('delete the offering from ' + label + '? this cannot be undone.')) return;
@@ -201,6 +291,7 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
       queue.hidden = true;
       signOutBtn.hidden = true;
       whoEl.hidden = true;
+      document.getElementById('lbMod').hidden = true;
       return;
     }
     const email = session.user && session.user.email;
@@ -211,6 +302,7 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
       signOutBtn.hidden = false;
       whoEl.hidden = false;
       whoEl.textContent = email || '';
+      document.getElementById('lbMod').hidden = true;
       setStatus('this inbox cannot moderate. only the keeper can.');
       return;
     }
@@ -219,7 +311,9 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     signOutBtn.hidden = false;
     whoEl.hidden = false;
     whoEl.textContent = email || '';
+    document.getElementById('lbMod').hidden = false;
     await loadQueues();
+    await loadScores();
   }
 
   document.getElementById('gate').addEventListener('submit', async (event) => {
@@ -247,8 +341,21 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     enter();
   });
 
-  sb.auth.onAuthStateChange(() => { enter(); });
-  enter();
+  if(location.hostname === '127.0.0.1' && location.hash === '#preview-scores'){
+    gate.hidden = true;
+    signOutBtn.hidden = false;
+    whoEl.hidden = false;
+    whoEl.textContent = 'keeper@example.com';
+    document.getElementById('lbMod').hidden = false;
+    renderScores([
+      { player_id: '11111111-1111-4111-8111-111111111111', period: 'all', distance: 4820, guh_players: { name: 'drool_saint' } },
+      { player_id: '22222222-2222-4222-8222-222222222222', period: '2026-11-23', distance: 960, guh_players: { name: 'cat_lord' } },
+      { player_id: '33333333-3333-4333-8333-333333333333', period: 'all', distance: 410, guh_players: { name: 'blue_line' } }
+    ]);
+  }else{
+    sb.auth.onAuthStateChange(() => { enter(); });
+    enter();
+  }
 })();
 </script>
 </body>
