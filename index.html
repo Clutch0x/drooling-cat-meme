@@ -122,8 +122,6 @@ h2 small{display:block;font-family:Caveat,cursive;font-size:34px;color:var(--red
 .quiet-label{font-family:Caveat,cursive;font-size:28px;color:var(--red);margin-bottom:8px}
 .ticker-row{display:flex;flex-wrap:wrap;gap:8px 16px;opacity:.8;margin-bottom:10px}
 .ticker-row b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;display:block}
-.chart-frame{height:240px;background:#1d1a16;box-shadow:6px 7px 0 var(--ink)}
-.chart-frame iframe{width:100%;height:100%;border:0}
 .quiet-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
 .quiet-links a{border-bottom:1px dashed var(--ink)}
 .disclaimer{margin-top:14px;max-width:720px;font-size:12px;opacity:.75}
@@ -180,7 +178,6 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
  .witness-grid{grid-template-columns:1fr}
  .polaroid .cap{font-size:24px}
  .tally{margin-top:12px}.tally-line{font-size:26px}.tally-line b{font-size:18px}
- .chart-frame{height:220px}
 }
 @media (prefers-reduced-motion: reduce){
  .stampbtn:active{transform:none}
@@ -317,11 +314,9 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     <div><b>—</b>24h volume</div>
     <div><b>—</b>liquidity</div>
   </div>
-  <div class="chart-frame">
-    <iframe title="drooling cat price chart" src="https://birdeye.so/tv-widget/B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump?chain=solana&viewMode=pair&chartInterval=15&chartType=Candle&chartTimezone=UTC&chartLeftToolbar=show&theme=dark" loading="lazy" allowfullscreen></iframe>
-  </div>
   <p class="quiet-links">
     <a href="https://pump.fun/coin/B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump" target="_blank" rel="noopener">pump.fun</a>
+    <a href="https://dexscreener.com/solana/B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump" target="_blank" rel="noopener">chart</a>
     <a href="guh-world/">guh world</a>
   </p>
   <p class="disclaimer">Drooling Cat ($DROOLING) is a community memecoin with no intrinsic value or expectation of financial return. this is not investment advice. crypto assets are highly volatile — only risk what you can afford to lose. always verify the contract address (B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump) independently before transacting.</p>

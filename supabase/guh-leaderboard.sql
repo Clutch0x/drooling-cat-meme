@@ -61,7 +61,6 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-#variable_conflict use_variable
 declare
   pid uuid := player_id;
   clean text := btrim(coalesce(name, ''));
@@ -91,19 +90,24 @@ begin
     return jsonb_build_object('ok', false, 'error', 'too_fast');
   end if;
 
-  insert into public.guh_rate as r (player_id, window_start, hits)
-  values (pid, now(), 1)
-  on conflict (player_id) do update
+  update public.guh_rate
   set
     hits = case
-      when r.window_start < now() - interval '1 minute' then 1
-      else r.hits + 1
+      when window_start < now() - interval '1 minute' then 1
+      else hits + 1
     end,
     window_start = case
-      when r.window_start < now() - interval '1 minute' then now()
-      else r.window_start
+      when window_start < now() - interval '1 minute' then now()
+      else window_start
     end
-  returning r.hits into hits;
+  where guh_rate.player_id = pid
+  returning hits into hits;
+
+  if hits is null then
+    insert into public.guh_rate (player_id, window_start, hits)
+    values (pid, now(), 1);
+    hits := 1;
+  end if;
 
   if hits > 6 then
     return jsonb_build_object('ok', false, 'error', 'rate');
@@ -149,23 +153,37 @@ begin
 
   week_key := to_char((date_trunc('week', timezone('utc', now())))::date, 'YYYY-MM-DD');
 
-  insert into public.guh_scores (player_id, period, distance, run_ms, removed)
-  values (pid, week_key, meters, ms, false)
-  on conflict (player_id, period) do update
-  set distance = excluded.distance,
-      run_ms = excluded.run_ms,
+  update public.guh_scores
+  set distance = meters,
+      run_ms = ms,
       updated_at = now(),
       removed = false
-  where public.guh_scores.distance < excluded.distance;
+  where guh_scores.player_id = pid
+    and period = week_key
+    and distance < meters;
+  if not found and not exists (
+    select 1 from public.guh_scores s
+    where s.player_id = pid and s.period = week_key
+  ) then
+    insert into public.guh_scores (player_id, period, distance, run_ms, removed)
+    values (pid, week_key, meters, ms, false);
+  end if;
 
-  insert into public.guh_scores (player_id, period, distance, run_ms, removed)
-  values (pid, 'all', meters, ms, false)
-  on conflict (player_id, period) do update
-  set distance = excluded.distance,
-      run_ms = excluded.run_ms,
+  update public.guh_scores
+  set distance = meters,
+      run_ms = ms,
       updated_at = now(),
       removed = false
-  where public.guh_scores.distance < excluded.distance;
+  where guh_scores.player_id = pid
+    and period = 'all'
+    and distance < meters;
+  if not found and not exists (
+    select 1 from public.guh_scores s
+    where s.player_id = pid and s.period = 'all'
+  ) then
+    insert into public.guh_scores (player_id, period, distance, run_ms, removed)
+    values (pid, 'all', meters, ms, false);
+  end if;
 
   select s.distance into stored
   from public.guh_scores s
