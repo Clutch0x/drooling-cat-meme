@@ -101,7 +101,13 @@
 .lbRow b{margin-left:auto;font-variant-numeric:tabular-nums}
 .lbSoon{padding:12px 4px;color:#c5d9e6;font-size:12px;font-weight:800;letter-spacing:.6px}
 .namebox{margin:0 0 12px}
-#panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation}
+#panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation;-webkit-user-select:text;user-select:text}
+.topActions{display:flex;align-items:center;gap:8px}
+#helpToggle{min-height:32px;padding:6px 10px;border-radius:999px;border:1px solid #66859960;background:#142835;color:#d7eef8;font:inherit;font-size:10px;font-weight:900;letter-spacing:1px;cursor:pointer}
+#helpPop{width:min(100% - 24px,480px);box-sizing:border-box;margin:0 auto 8px;padding:8px 12px;border:1px solid #9cdeee55;border-radius:12px;background:#102333f2;color:#d7eef8;font-size:11px;line-height:1.45;font-weight:800;letter-spacing:.3px}
+#helpPop[hidden]{display:none !important}
+#helpPop p{margin:2px 0}#helpPop b{color:#8adbf4;margin-right:6px}
+#mute{z-index:6;pointer-events:auto}
 .nameErr{min-height:1.1em;margin:6px 0 8px;color:#ffb7c9;font-size:11px;font-weight:800;letter-spacing:.4px}
 
 </style>
@@ -109,10 +115,15 @@
 <body>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <main id="gameWrap">
- <header id="topbar"><div class="brand"><div><b>GUH WORLD</b><small>UNEMPLOYMENT · ARCADE</small></div></div><span class="tag"><span class="liveDot"></span> ONE LIFE</span></header>
+ <header id="topbar"><div class="brand"><div><b>GUH WORLD</b><small>UNEMPLOYMENT · ARCADE</small></div></div><div class="topActions"><button type="button" id="helpToggle" aria-expanded="false" aria-controls="helpPop">controls</button><span class="tag"><span class="liveDot"></span> ONE LIFE</span></div></header>
+ <div id="helpPop" hidden>
+  <p><b>JUMP</b>space, up arrow, W, or the A button</p>
+  <p><b>DASH</b>shift, X, or the B button</p>
+  <p><b>SOUND</b><span id="helpSound">off. tap SFX to turn it on.</span></p>
+ </div>
  <div id="stage"><canvas id="game" width="480" height="640" aria-label="GUH WORLD game"></canvas>
   <div id="hud"><div class="score"><small>DISTANCE</small><strong id="distance">0m</strong><small id="best">BEST 0m</small></div><div class="stats"><span class="stat crewStat"><span class="statLabel">DROOL CREW</span><b id="cats">0</b></span><span class="stat roseStat"><span class="roseMark" aria-hidden="true"></span><b id="roses">0</b></span></div></div>
-  <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div><button id="mute" type="button" aria-label="Toggle sound">SFX</button>
+  <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div><button id="mute" type="button" aria-label="Toggle sound" aria-pressed="false">OFF</button>
   
   <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">JUMP</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">DASH</span></button></div><div id="overlay"><section id="panel"><span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>ONE LIFE · A TO JUMP · B TO DASH</small></section></div>
  </div>
@@ -126,13 +137,82 @@ const W=480,H=640,START_Y=430,GRAVITY=.56,JUMP=-12.9,BASE_SPEED=3.8;
 const el=id=>document.getElementById(id);
 const rect=(x,y,w,h)=>g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
 let state='menu',frame=0,cam=0,worldEnd=0,platforms=[],roses=[],cats=[],drops=[],particles=[],p=null;
-let generated=0,nextPowerAt=24,best=0,bestCats=0,sound=true,audio=null,seed=1,last=0,acc=0,noticeEnd=0;
+let generated=0,nextPowerAt=24,best=0,bestCats=0,sound=false,audio=null,seed=1,last=0,acc=0,noticeEnd=0;
+try{sound=localStorage.getItem('guh_sfx')==='1'}catch(e){}
 const keys={jump:false,dash:false};let jumpPrev=false,dashPrev=false;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function range(a,b){return a+(b-a)*rand()}
 function notice(s){} // Collectibles update the HUD silently.
-function tone(freq=500,duration=.09){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const osc=audio.createOscillator(),vol=audio.createGain();osc.frequency.value=freq;vol.gain.setValueAtTime(.047,audio.currentTime);vol.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);osc.connect(vol);vol.connect(audio.destination);osc.start();osc.stop(audio.currentTime+duration)}catch(e){}}
-function unlockSound(){try{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch(e){}}
+function unlockSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audio=audio||new AC();if(audio.state==='suspended')audio.resume();return audio}catch(e){return null}}
+function noiseBuf(ac,seconds){
+ const n=Math.max(1,Math.floor(ac.sampleRate*seconds));
+ const buf=ac.createBuffer(1,n,ac.sampleRate);
+ const d=buf.getChannelData(0);
+ for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+ return buf;
+}
+function playSfx(kind){
+ if(!sound) return;
+ const ac=unlockSound();
+ if(!ac) return;
+ try{sfxPlay(ac,kind)}catch(e){}
+}
+function sfxPlay(ac,kind){
+ const t=ac.currentTime;
+ if(kind==='jump'){
+  const o=ac.createOscillator(),g=ac.createGain(),n=ac.createBufferSource(),ng=ac.createGain(),f=ac.createBiquadFilter();
+  o.type='sine';
+  o.frequency.setValueAtTime(480,t);
+  o.frequency.exponentialRampToValueAtTime(160,t+0.07);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.07,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.075);
+  n.buffer=noiseBuf(ac,0.03);
+  f.type='highpass'; f.frequency.value=900;
+  ng.gain.setValueAtTime(0.04,t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.03);
+  o.connect(g); g.connect(ac.destination);
+  n.connect(f); f.connect(ng); ng.connect(ac.destination);
+  o.start(t); o.stop(t+0.08); n.start(t); n.stop(t+0.03);
+  return;
+ }
+ if(kind==='dash'){
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  n.buffer=noiseBuf(ac,0.12);
+  f.type='bandpass'; f.Q.value=0.8;
+  f.frequency.setValueAtTime(2200,t);
+  f.frequency.exponentialRampToValueAtTime(420,t+0.11);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.055,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+  n.connect(f); f.connect(g); g.connect(ac.destination);
+  n.start(t); n.stop(t+0.12);
+  return;
+ }
+ if(kind==='plip'){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type='sine';
+  o.frequency.setValueAtTime(980,t);
+  o.frequency.exponentialRampToValueAtTime(1560,t+0.05);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.06,t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.055);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t+0.06);
+  return;
+ }
+ if(kind==='thud'){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type='sine';
+  o.frequency.setValueAtTime(150,t);
+  o.frequency.exponentialRampToValueAtTime(62,t+0.16);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.09,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t+0.18);
+ }
+}
 function save(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
 function load(k){try{return Number(localStorage.getItem(k))||0}catch(e){return 0}}
 best=load('guh_unemployment_v2_best');bestCats=load('guh_unemployment_v2_cats');
@@ -212,10 +292,11 @@ function updateHud(){
  el('powerFill').style.width=(p.power>0?100:Math.max(0,100*(1-p.cooldown/85)))+'%';
 }
 function end(){
- if(state!=='play')return;state='dead';tone(165,.22);
+ if(state!=='play')return;state='dead';
  const d=Math.floor(p.distance/10);
  const runMs=Math.max(1,Date.now()-(runStarted||Date.now()));
  const fresh=d>best&&d>0;
+ playSfx('thud');
  if(fresh){
   best=d;
   save('guh_unemployment_v2_best',best);
@@ -244,7 +325,20 @@ function showDead(){
  el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
  el('again').onclick=start;
  el('openBoard').onclick=()=>openBoard('week');
- if(pendingName) showNameForm(pendingName.d,pendingName.runMs,pendingName.fresh);
+ const claim=pendingName;
+ if(!claim) return;
+ if(playerName()){
+  submitScore(claim.d,claim.runMs,playerName()).then(res=>{
+   if(res&&res.ok){
+    try{localStorage.setItem('guh_score_sent',String(claim.d))}catch(e){}
+    if(pendingName===claim) pendingName=null;
+    return;
+   }
+   if(state==='dead'&&pendingName===claim) showNameForm(claim.d,claim.runMs,claim.fresh);
+  });
+  return;
+ }
+ showNameForm(claim.d,claim.runMs,claim.fresh);
 }
 function showNameForm(d,runMs,fresh){
  if(el('nameInput')) return;
@@ -379,12 +473,12 @@ function update(){
    p.dash=boosted?20:14;
    p.dashStrength=boosted?7:4.7;
    p.cooldown=boosted?38:85;
-   tone(boosted?750:620,.085);
+   playSfx('dash');
  }
  jumpPrev=keys.jump;dashPrev=keys.dash;
  if(p.grounded)p.coyote=8;else p.coyote=Math.max(0,p.coyote-1);
  if(p.jumpBuffer>0)p.jumpBuffer--;
- if(p.jumpBuffer>0&&p.coyote>0){p.vy=JUMP;p.grounded=false;p.coyote=0;p.jumpBuffer=0;p.jumpAge=0;tone(530,.08)}
+ if(p.jumpBuffer>0&&p.coyote>0){p.vy=JUMP;p.grounded=false;p.coyote=0;p.jumpBuffer=0;p.jumpAge=0;playSfx('jump')}
  if(!p.grounded)p.jumpAge++;
  // A quick touch must still give a proper jump before variable-height cut applies.
  if(!keys.jump&&p.jumpAge>12&&p.vy<-5)p.vy*=.92;
@@ -407,9 +501,9 @@ function update(){
  roses=roses.filter(a=>!a.got&&a.x>=safeLeft);
  cats=cats.filter(a=>!a.got&&a.x>=safeLeft);
  drops=drops.filter(a=>!a.got&&a.x>=safeLeft);
- for(const a of cats)if(Math.abs(p.x+20-a.x)<35&&Math.abs(p.y+25-a.y)<47){a.got=true;p.followers++;notice('CAT RESCUED '+p.followers);tone(670,.13)}
- for(const a of roses)if(Math.abs(p.x+20-a.x)<35&&Math.abs(p.y+25-a.y)<46){a.got=true;p.roses=(p.roses||0)+1;notice('ROSE COLLECTED');tone(860,.13)}
- for(const a of drops)if(Math.abs(p.x+20-a.x)<37&&Math.abs(p.y+25-a.y)<46){a.got=true;p.power=240;notice('DROOLMAXXING');tone(980,.17)}
+ for(const a of cats)if(Math.abs(p.x+20-a.x)<35&&Math.abs(p.y+25-a.y)<47){a.got=true;p.followers++;notice('CAT RESCUED '+p.followers);playSfx('plip')}
+ for(const a of roses)if(Math.abs(p.x+20-a.x)<35&&Math.abs(p.y+25-a.y)<46){a.got=true;p.roses=(p.roses||0)+1;notice('ROSE COLLECTED');playSfx('plip')}
+ for(const a of drops)if(Math.abs(p.x+20-a.x)<37&&Math.abs(p.y+25-a.y)<46){a.got=true;p.power=240;notice('DROOLMAXXING');playSfx('plip')}
  p.trail.unshift({x:p.x,y:p.y});
  if(p.trail.length>740)p.trail.pop();
  updateHud();
@@ -516,8 +610,21 @@ function draw(){
 
 }
 const keyMap={Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyX:'dash'};
-window.addEventListener('keydown',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}if(e.code==='Enter'&&state!=='play'&&e.target.tagName!=='INPUT'&&!el('lb'))start()});
-window.addEventListener('keyup',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=false;sync();e.preventDefault()}});
+function typingTarget(e){
+ const t=e.target;
+ if(!t) return false;
+ const tag=t.tagName;
+ return tag==='INPUT'||tag==='TEXTAREA'||t.isContentEditable;
+}
+window.addEventListener('keydown',e=>{
+ if(typingTarget(e)) return;
+ if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}
+ if(e.code==='Enter'&&state!=='play'&&!el('lb'))start();
+});
+window.addEventListener('keyup',e=>{
+ if(typingTarget(e)) return;
+ if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=false;sync();e.preventDefault()}
+});
 const pointers=new Map();
 const touchHeld={jump:false,dash:false};
 function sync(){
@@ -547,9 +654,24 @@ for(const k of ['jump','dash']){
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('blur',()=>{pointers.clear();for(const k in keyboardHeld)keyboardHeld[k]=false;sync()});
-el('mute').onclick=()=>{sound=!sound;el('mute').textContent=sound?'SFX':'OFF'};
+function paintMute(){
+ const btn=el('mute'),line=el('helpSound');
+ if(btn){btn.textContent=sound?'SFX':'OFF';btn.setAttribute('aria-pressed',sound?'true':'false')}
+ if(line) line.textContent=sound?'on. tap SFX to turn it off.':'off. tap SFX to turn it on.';
+}
+el('mute').onclick=()=>{unlockSound();sound=!sound;try{localStorage.setItem('guh_sfx',sound?'1':'0')}catch(e){}paintMute()};
+paintMute();
 el('start').onclick=start;
 el('openBoard').onclick=()=>openBoard('week');
+function setHelp(open){
+ const pop=el('helpPop'),btn=el('helpToggle');
+ if(!pop||!btn) return;
+ pop.hidden=!open;
+ btn.setAttribute('aria-expanded',open?'true':'false');
+ try{localStorage.setItem('guh_controls_open',open?'1':'0')}catch(e){}
+}
+el('helpToggle').onclick=()=>setHelp(el('helpPop').hidden);
+try{ if(localStorage.getItem('guh_controls_open')==='1') setHelp(true); }catch(e){}
 p={distance:0,followers:0,roses:0,power:0,trail:[]};
 function loop(now){if(!last)last=now;acc+=Math.min(80,now-last);last=now;let steps=0;while(acc>=1000/60&&steps++<4){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
