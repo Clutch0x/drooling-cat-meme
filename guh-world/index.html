@@ -516,8 +516,21 @@ function draw(){
 
 }
 const keyMap={Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyX:'dash'};
-window.addEventListener('keydown',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}if(e.code==='Enter'&&state!=='play'&&e.target.tagName!=='INPUT'&&!el('lb'))start()});
-window.addEventListener('keyup',e=>{if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=false;sync();e.preventDefault()}});
+function typingTarget(e){
+ const t=e.target;
+ if(!t) return false;
+ const tag=t.tagName;
+ return tag==='INPUT'||tag==='TEXTAREA'||t.isContentEditable;
+}
+window.addEventListener('keydown',e=>{
+ if(typingTarget(e)) return;
+ if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=true;sync();e.preventDefault()}
+ if(e.code==='Enter'&&state!=='play'&&!el('lb'))start();
+});
+window.addEventListener('keyup',e=>{
+ if(typingTarget(e)) return;
+ if(keyMap[e.code]){keyboardHeld[keyMap[e.code]]=false;sync();e.preventDefault()}
+});
 const pointers=new Map();
 const touchHeld={jump:false,dash:false};
 function sync(){
