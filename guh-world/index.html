@@ -177,6 +177,9 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 #panel small{color:#1d1a16;font-family:'Special Elite',monospace;letter-spacing:0;margin-top:10px}
 @media(max-height:740px){.polaroid img{width:86px}#panel{padding:10px 12px}#panel h1{font-size:44px}.endStats li{padding:2px 0;font-size:13px}#panel button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){#panel,.polaroid img{animation:none}}
+/* Keep the canvas paint off the HUD shadows, and don't run overlay motion during a run. */
+#hud,#power,#controls,#topbar{transform:translateZ(0)}
+html.is-playing #panel,html.is-playing .polaroid img{animation:none}
 
 </style>
 </head>
@@ -221,7 +224,7 @@ function prefOn(key){
 }
 let sound=prefOn('guh_sfx'),musicOn=prefOn('guh_music');
 let audio=null,silentHtml=null,silentUrl='';
-let musicWanted=false,musicTimer=0,musicStep=0,musicNext=0;
+let musicWanted=false,musicTimer=0,musicStep=0,musicNext=0,vinylStopTimer=0;
 const BPM=82,BEAT=60/BPM,EIGHTH=BEAT/2,SWING=0.66,LOOP_STEPS=32*16,MUSIC_GAIN=0.62;
 const CHORDS=[
  {bass:41,notes:[60,64,69,72]},{bass:40,notes:[59,64,67,71]},{bass:45,notes:[60,64,67,72]},{bass:38,notes:[60,65,69,72]},
@@ -311,14 +314,19 @@ function unlockSound(){
   }
   if(audio.state==='suspended'||audio.state==='interrupted'){
    const p=audio.resume();
-   if(p&&p.catch) p.catch(function(){});
+   if(p&&p.then) p.then(function(){if(musicWanted) pumpMusic()},function(){});
+   else if(p&&p.catch) p.catch(function(){});
   }
-  const buf=audio.createBuffer(1,1,audio.sampleRate);
-  const src=audio.createBufferSource();
-  src.buffer=buf;
-  src.connect(audio.destination);
-  try{src.start(0)}catch(e){}
-  startSilentHtml();
+  if(!audio.__guhPrimed){
+   audio.__guhPrimed=true;
+   const buf=audio.createBuffer(1,1,audio.sampleRate);
+   const src=audio.createBufferSource();
+   src.buffer=buf;
+   src.connect(audio.destination);
+   try{src.start(0)}catch(e){}
+   src.onended=function(){try{src.disconnect()}catch(e){}};
+   startSilentHtml();
+  }
   return audio;
  }catch(e){return null}
 }
@@ -330,9 +338,21 @@ function watchAudio(ac){
   ac.__guhResuming=true;
   let p;
   try{p=ac.resume()}catch(e){ac.__guhResuming=false;return}
-  const done=function(){ac.__guhResuming=false};
+  const done=function(){ac.__guhResuming=false; if(musicWanted) pumpMusic()};
   if(p&&p.then) p.then(done,done); else done();
  });
+}
+function fire(src,t,stopAt,nodes){
+ try{
+  src.start(t);
+  src.stop(Math.max(stopAt,t+0.01));
+ }catch(e){
+  for(let i=0;i<nodes.length;i++) try{nodes[i].disconnect()}catch(_){}
+  return;
+ }
+ src.onended=function(){
+  for(let i=0;i<nodes.length;i++) try{nodes[i].disconnect()}catch(_){}
+ };
 }
 function envGain(ac,t,peak,attack,hold,dur){
  const a=Math.max(0.004,attack),d=Math.max(a+0.05,dur);
@@ -365,14 +385,14 @@ function sfxPlay(ac,kind){
   lp.frequency.exponentialRampToValueAtTime(380,t+0.34);
   const og=envGain(ac,t,0.175,0.045,0.12,0.34);
   o.connect(lp); lp.connect(og); og.connect(dest);
-  o.start(t); o.stop(t+0.36);
+  fire(o,t,t+0.36,[o,lp,og]);
   const o2=ac.createOscillator();
   o2.type='sine';
   o2.frequency.setValueAtTime(230,t);
   o2.frequency.exponentialRampToValueAtTime(112,t+0.3);
   const og2=envGain(ac,t,0.05,0.05,0.1,0.3);
   o2.connect(og2); og2.connect(dest);
-  o2.start(t); o2.stop(t+0.32);
+  fire(o2,t,t+0.32,[o2,og2]);
   return;
  }
  if(kind==='dash'){
@@ -386,7 +406,7 @@ function sfxPlay(ac,kind){
   lp.frequency.exponentialRampToValueAtTime(360,t+0.4);
   const og=envGain(ac,t,0.3,0.02,0.12,0.42);
   o.connect(lp); lp.connect(og); og.connect(dest);
-  o.start(t); o.stop(t+0.44);
+  fire(o,t,t+0.44,[o,lp,og]);
   const n=ac.createBufferSource(),f=ac.createBiquadFilter();
   n.buffer=noiseBuf(ac,0.44);
   f.type='bandpass'; f.Q.value=0.55;
@@ -394,7 +414,7 @@ function sfxPlay(ac,kind){
   f.frequency.exponentialRampToValueAtTime(280,t+0.4);
   const amp=envGain(ac,t,0.3,0.03,0.12,0.42);
   n.connect(f); f.connect(amp); amp.connect(dest);
-  n.start(t); n.stop(t+0.44);
+  fire(n,t,t+0.44,[n,f,amp]);
   return;
  }
  if(kind==='plip'){
@@ -415,7 +435,7 @@ function toneSweep(ac,dest,t,f0,f1,dur,peak,type){
  o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);
  const amp=envGain(ac,t,peak,0.01,Math.max(0.06,dur*0.5),dur);
  o.connect(amp); amp.connect(dest);
- o.start(t); o.stop(t+dur+0.02);
+ fire(o,t,t+dur+0.02,[o,amp]);
 }
 function noiseBurst(ac,dest,t,dur,peak,type,freq){
  const n=ac.createBufferSource();
@@ -424,7 +444,7 @@ function noiseBurst(ac,dest,t,dur,peak,type,freq){
  f.type=type; f.frequency.value=freq;
  const amp=envGain(ac,t,peak,0.004,0.02,dur);
  n.connect(f); f.connect(amp); amp.connect(dest);
- n.start(t); n.stop(t+dur+0.01);
+ fire(n,t,t+dur+0.01,[n,f,amp]);
 }
 function stepDur(step){return (step%2===0?SWING:1-SWING)*EIGHTH}
 function rhodes(ac,dest,t,freq,dur,peak){
@@ -434,23 +454,26 @@ function rhodes(ac,dest,t,freq,dur,peak){
   o.type=p[2]; o.frequency.value=freq*p[0]; o.detune.value=p[3];
   const amp=envGain(ac,t,peak*p[1],0.03,0.16,dur);
   o.connect(amp); amp.connect(dest);
-  o.start(t); o.stop(t+dur+0.02);
+  fire(o,t,t+dur+0.02,[o,amp]);
  }
  const n=ac.createBufferSource();
  n.buffer=noiseBuf(ac,0.04);
  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1600;
  const amp=envGain(ac,t,peak*0.2,0.002,0.006,0.035);
  n.connect(hp); hp.connect(amp); amp.connect(dest);
- n.start(t); n.stop(t+0.04);
+ fire(n,t,t+0.04,[n,hp,amp]);
 }
 function bassNote(ac,dest,t,freq,dur,peak){
  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=220;
+ const lp2=ac.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=220;
  const o=ac.createOscillator(); o.type='sine'; o.frequency.value=freq;
  const o2=ac.createOscillator(); o2.type='triangle'; o2.frequency.value=freq; o2.detune.value=5;
  const a1=envGain(ac,t,peak,0.018,0.08,dur);
  const a2=envGain(ac,t,peak*0.28,0.018,0.05,dur*0.85);
- o.connect(a1); a1.connect(lp); o2.connect(a2); a2.connect(lp); lp.connect(dest);
- o.start(t); o.stop(t+dur+0.02); o2.start(t); o2.stop(t+dur+0.02);
+ o.connect(a1); a1.connect(lp); lp.connect(dest);
+ o2.connect(a2); a2.connect(lp2); lp2.connect(dest);
+ fire(o,t,t+dur+0.02,[o,a1,lp]);
+ fire(o2,t,t+dur+0.02,[o2,a2,lp2]);
 }
 function kickHit(ac,dest,t,peak){
  const o=ac.createOscillator(); o.type='sine';
@@ -460,7 +483,7 @@ function kickHit(ac,dest,t,peak){
  amp.gain.setValueAtTime(Math.max(0.0002,peak),t);
  amp.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
  o.connect(amp); amp.connect(dest);
- o.start(t); o.stop(t+0.22);
+ fire(o,t,t+0.22,[o,amp]);
  noiseBurst(ac,dest,t,0.03,peak*0.28,'highpass',700);
 }
 function snareHit(ac,dest,t,peak){
@@ -469,14 +492,14 @@ function snareHit(ac,dest,t,peak){
  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1700; bp.Q.value=0.65;
  const amp=envGain(ac,t,peak,0.003,0.02,0.13);
  n.connect(bp); bp.connect(amp); amp.connect(dest);
- n.start(t); n.stop(t+0.14);
+ fire(n,t,t+0.14,[n,bp,amp]);
 }
 function hatHit(ac,dest,t,peak,dur){
  const n=ac.createBufferSource(); n.buffer=noiseBuf(ac,Math.max(0.05,dur));
  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=6500;
  const amp=envGain(ac,t,peak,0.001,0.006,dur);
  n.connect(hp); hp.connect(amp); amp.connect(dest);
- n.start(t); n.stop(t+dur+0.01);
+ fire(n,t,t+dur+0.01,[n,hp,amp]);
 }
 function vinylPop(ac,dest,t){
  noiseBurst(ac,dest,t,0.015,0.03+Math.random()*0.02,'bandpass',1800+Math.random()*2000);
@@ -517,24 +540,68 @@ function scheduleStep(ac,step,time){
  if(s===0&&Math.random()<0.4) vinylPop(ac,b.sum,time+Math.random()*0.2);
 }
 function scheduleSlice(ac,fromStep,fromTime,untilTime){
- let step=fromStep,time=fromTime;
- while(time<untilTime){
-  scheduleStep(ac,step,time);
+ let step=fromStep,time=fromTime,guard=0;
+ while(time<untilTime&&guard++<128){
+  const now=ac.currentTime;
+  if(time>=now+0.01){
+   try{scheduleStep(ac,step,time)}catch(e){}
+  }
   time+=stepDur(step);
   step=(step+1)%LOOP_STEPS;
  }
  return {step:step,time:time};
 }
+const MUSIC_AHEAD=2;
 function pumpMusic(){
- if(!audio||!musicWanted||document.hidden){musicTimer=0;return}
+ if(!audio||!musicWanted||document.hidden) return;
+ if(audio.state==='closed') return;
  const t=audio.currentTime;
- if(musicNext<t+0.01) musicNext=t+0.03;
- const next=scheduleSlice(audio,musicStep,musicNext,t+0.45);
- musicStep=next.step; musicNext=next.time;
- musicTimer=setTimeout(pumpMusic,100);
+ if(!isFinite(musicNext)) musicNext=t+0.06;
+ if(musicNext<t+0.02){
+  let guard=0;
+  while(musicNext<t+0.05&&guard++<10000){
+   musicNext+=stepDur(musicStep);
+   musicStep=(musicStep+1)%LOOP_STEPS;
+  }
+ }
+ const horizon=Math.min(t+MUSIC_AHEAD, musicNext+0.5);
+ if(musicNext>=t+MUSIC_AHEAD) return;
+ try{
+  const next=scheduleSlice(audio,musicStep,musicNext,horizon);
+  musicStep=next.step; musicNext=next.time;
+ }catch(e){
+  musicNext=t+0.05;
+ }
+}
+function queuePump(){
+ if(musicTimer||!musicWanted||document.hidden) return;
+ musicTimer=setTimeout(function(){
+  musicTimer=0;
+  pumpMusic();
+  if(musicWanted&&!document.hidden) queuePump();
+ },250);
+}
+function cancelVinylStop(){
+ if(vinylStopTimer){clearTimeout(vinylStopTimer);vinylStopTimer=0}
+}
+function releaseVinyl(ac){
+ cancelVinylStop();
+ vinylStopTimer=setTimeout(function(){
+  vinylStopTimer=0;
+  if(musicWanted||!ac) return;
+  const b=busesFor(ac);
+  const src=b.vinyl;
+  b.vinyl=null;
+  if(!src) return;
+  try{src.stop()}catch(e){}
+  try{src.disconnect()}catch(e){}
+ },420);
 }
 function fadeMusic(on){
- const ac=unlockSound();
+ if(fadeMusic.busy) return;
+ fadeMusic.busy=true;
+ let ac;
+ try{ac=unlockSound()}finally{fadeMusic.busy=false}
  if(!ac) return;
  const b=busesFor(ac);
  const t=ac.currentTime;
@@ -543,31 +610,40 @@ function fadeMusic(on){
  b.music.gain.setValueAtTime(cur,t);
  if(on){
   musicWanted=true;
+  cancelVinylStop();
   try{startVinyl(ac)}catch(e){}
-  if(musicNext<t+0.01) musicNext=t+0.06;
-  if(!musicTimer) pumpMusic();
+  if(!isFinite(musicNext)||musicNext<t+0.02) musicNext=t+0.06;
+  pumpMusic();
+  queuePump();
   if(cur<MUSIC_GAIN*0.85) b.music.gain.exponentialRampToValueAtTime(MUSIC_GAIN,t+(cur<0.02?1.6:0.4));
  }else{
   musicWanted=false;
   b.music.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
   if(musicTimer){clearTimeout(musicTimer);musicTimer=0}
+  releaseVinyl(ac);
  }
 }
+function maybeStartMusic(e){
+ if(!musicOn||musicWanted) return;
+ const tgt=e&&e.target;
+ if(tgt&&tgt.closest&&tgt.closest('#musicToggle')) return;
+ fadeMusic(true);
+}
 ['pointerup','touchend','click'].forEach(function(type){
- document.addEventListener(type,unlockSound,{capture:true,passive:true});
+ document.addEventListener(type,function(e){unlockSound(); maybeStartMusic(e);},{capture:true,passive:true});
 });
-document.addEventListener('keydown',unlockSound,true);
+document.addEventListener('keydown',function(e){unlockSound(); maybeStartMusic(e);},true);
 document.addEventListener('visibilitychange',function(){
  if(!audio) return;
  if(document.hidden){
   if(musicTimer){clearTimeout(musicTimer);musicTimer=0}
   if(audio.state==='running') audio.suspend();
  }else{
+  const again=function(){if(musicOn) fadeMusic(true); else pumpMusic()};
   if(audio.state==='suspended'||audio.state==='interrupted'){
    const p=audio.resume();
-   if(p&&p.catch) p.catch(function(){});
-  }
-  if(musicWanted) pumpMusic();
+   if(p&&p.then) p.then(again,again); else again();
+  }else again();
  }
 });
 function save(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
@@ -603,9 +679,11 @@ function cleanName(raw){
  if(BAD_NAMES.some(w=>low===w||(w.length>=4&&low.includes(w)))) return {ok:false,error:'PICK ANOTHER NAME'};
  return {ok:true,name};
 }
+function setPlaying(on){document.documentElement.classList.toggle('is-playing',!!on)}
 function start(){
  unlockSound();
  if(musicOn) fadeMusic(true);
+ setPlaying(true);
  runStarted=Date.now();
  state='play';frame=0;cam=0;worldEnd=0;seed=Date.now()>>>0;
  platforms=[];roses=[];cats=[];drops=[];particles=[];generated=0;nextPowerAt=24+Math.floor(rand()*7);
@@ -642,12 +720,20 @@ function generate(){
  else if(n>1&&n%2===0)cats.push({x:x+Math.min(85,width*.45),y:y-43,got:false});
  worldEnd=x+width;
 }
+let hudCache={};
 function updateHud(){
- el('distance').textContent=Math.floor(p.distance/10)+'m';
- el('best').textContent='best '+best+'m';
- el('cats').textContent=p.followers;el('roses').textContent=p.roses||0;
- el('powerLabel').textContent=p.power>0?'droolmaxx':p.cooldown>0?'recharge':'dash';
- el('powerFill').style.width=(p.power>0?100:Math.max(0,100*(1-p.cooldown/85)))+'%';
+ const dist=Math.floor(p.distance/10)+'m';
+ const bestTxt='best '+best+'m';
+ const cats=String(p.followers);
+ const roses=String(p.roses||0);
+ const label=p.power>0?'droolmaxx':p.cooldown>0?'recharge':'dash';
+ const fill=(p.power>0?100:Math.max(0,Math.round(100*(1-p.cooldown/85))))+'%';
+ if(hudCache.dist!==dist){el('distance').textContent=dist;hudCache.dist=dist}
+ if(hudCache.best!==bestTxt){el('best').textContent=bestTxt;hudCache.best=bestTxt}
+ if(hudCache.cats!==cats){el('cats').textContent=cats;hudCache.cats=cats}
+ if(hudCache.roses!==roses){el('roses').textContent=roses;hudCache.roses=roses}
+ if(hudCache.label!==label){el('powerLabel').textContent=label;hudCache.label=label}
+ if(hudCache.fill!==fill){el('powerFill').style.width=fill;hudCache.fill=fill}
 }
 function end(){
  if(state!=='play')return;state='dead';
@@ -668,7 +754,7 @@ function end(){
  showDead();
 }
 function showMenu(){
- state='menu';
+ state='menu';setPlaying(false);
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
  el('panel').innerHTML='<h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">run from responsibility. rescue the cats. never clock in.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small>';
@@ -677,7 +763,7 @@ function showMenu(){
 }
 function showDead(){
  const info=lastDead||{d:0,followers:0,roses:0,best,bestCats,runMs:0};
- state='dead';
+ state='dead';setPlaying(false);
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
  const miles=Number(info.d||0).toLocaleString('en-US');
@@ -1187,8 +1273,23 @@ window.addEventListener('load',fitPlayfield);
 el('helpToggle').onclick=()=>setHelp(el('helpPop').hidden);
 try{ if(localStorage.getItem('guh_controls_open')==='1') setHelp(true); }catch(e){}
 p={distance:0,followers:0,roses:0,power:0,trail:[]};
-function loop(now){if(!last)last=now;acc+=Math.min(80,now-last);last=now;let steps=0;while(acc>=1000/60&&steps++<4){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+let rafId=0;
+function loop(now){
+ rafId=requestAnimationFrame(loop);
+ pumpMusic();
+ if(!last) last=now;
+ let dt=now-last;
+ last=now;
+ if(!(dt>=0)) dt=0;
+ if(dt>250) dt=250;
+ acc+=dt;
+ const stepMs=1000/60;
+ let steps=0;
+ while(acc>=stepMs&&steps<15){update();acc-=stepMs;steps++}
+ if(steps===15) acc=0;
+ draw();
+}
+if(!rafId) rafId=requestAnimationFrame(loop);
 
 </script>
 </body>
