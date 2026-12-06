@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#102b3d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Special+Elite&family=Permanent+Marker&family=Caveat:wght@700&family=Bowlby+One&display=swap" rel="stylesheet">
 <title>GUH WORLD — UNEMPLOYMENT</title>
 <meta name="description" content="run from responsibility. rescue the cats. never clock in.">
 <meta property="og:type" content="website">
@@ -647,40 +650,77 @@ function runClock(ms){
  const sec=Math.max(0,Math.round((Number(ms)||0)/1000));
  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 }
-function renderShareCard(info){
- const c=document.createElement('canvas');
- c.width=1080;c.height=1350;
- const ctx=c.getContext('2d');
- ctx.fillStyle='#efe4cf';ctx.fillRect(0,0,1080,1350);
- ctx.fillStyle='#1d1a16';ctx.fillRect(48,48,984,1254);
- ctx.fillStyle='#f7f1e4';ctx.fillRect(72,72,936,1206);
- ctx.fillStyle='#2b4dff';ctx.fillRect(72,72,936,14);
- if(CAT_CUTOUT.complete&&CAT_CUTOUT.naturalWidth){
-  const maxW=560,maxH=520,iw=CAT_CUTOUT.naturalWidth,ih=CAT_CUTOUT.naturalHeight;
-  const s=Math.min(maxW/iw,maxH/ih);
-  const dw=iw*s,dh=ih*s;
-  ctx.drawImage(CAT_CUTOUT,(1080-dw)/2,110,dw,dh);
+function loadChurchFonts(){
+ if(!loadChurchFonts.pending){
+  loadChurchFonts.pending=Promise.all([
+   document.fonts.load("400 96px UnifrakturMaguntia"),
+   document.fonts.load("400 72px 'Bowlby One'"),
+   document.fonts.load("700 54px Caveat"),
+   document.fonts.load("28px 'Special Elite'"),
+   document.fonts.load("36px 'Permanent Marker'")
+  ]).then(function(){return document.fonts.ready});
  }
- ctx.textAlign='center';
- ctx.fillStyle='#1d1a16';
- ctx.font='700 64px ui-rounded,system-ui,sans-serif';
- ctx.fillText('GUH WORLD',540,700);
- ctx.fillStyle='#2b4dff';
- ctx.font='700 132px ui-rounded,system-ui,sans-serif';
- ctx.fillText(Number(info.d||0).toLocaleString('en-US')+'m',540,850);
- ctx.fillStyle='#1d1a16';
- ctx.font='700 34px ui-rounded,system-ui,sans-serif';
- ctx.fillText('SCORE',540,910);
- const lines=[
-  (info.followers||0)+' drooling cats saved',
-  (info.roses||0)+((info.roses||0)===1?' rose collected':' roses collected'),
-  runClock(info.runMs)+' run time',
-  Number(info.d||0).toLocaleString('en-US')+'m travelled'
+ return loadChurchFonts.pending;
+}
+async function renderShareCard(info){
+ await loadChurchFonts();
+ const c=document.createElement('canvas');
+ c.width=1080;c.height=1500;
+ const ctx=c.getContext('2d');
+ const ink='#1d1a16', paper='#efe4cf', blue='#2b4dff', red='#c8361f', cream='#fbf8f1';
+ ctx.fillStyle='#2a2520';ctx.fillRect(0,0,1080,1500);
+ const glow=ctx.createRadialGradient(280,180,40,280,180,520);
+ glow.addColorStop(0,'rgba(255,180,90,.22)');glow.addColorStop(1,'rgba(255,180,90,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,1080,700);
+ ctx.fillStyle=blue;ctx.fillRect(88,96,904,1336);
+ ctx.fillStyle=paper;ctx.fillRect(70,78,904,1336);
+ for(let y=108;y<1380;y+=30){
+  ctx.fillStyle='rgba(0,0,0,.045)';ctx.fillRect(70,y,904,1);
+ }
+ ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.setLineDash([10,8]);
+ ctx.beginPath();ctx.moveTo(110,168);ctx.lineTo(970,168);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=ink;ctx.font="28px 'Special Elite',monospace";ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ ctx.fillText('the church of the drool',110,148);
+ ctx.save();ctx.translate(900,150);ctx.rotate(-0.08);
+ ctx.fillStyle=blue;ctx.font="28px 'Permanent Marker',cursive";ctx.textAlign='center';
+ ctx.fillText('guh',0,0);ctx.restore();
+ ctx.textAlign='center';ctx.fillStyle=ink;
+ ctx.font='400 92px UnifrakturMaguntia,serif';
+ ctx.fillText('Church of the Drool',540,270);
+ ctx.fillStyle=red;ctx.font='700 52px Caveat,cursive';
+ ctx.fillText('you got employed',540,330);
+ ctx.save();ctx.translate(540,620);ctx.rotate(0.045);
+ ctx.fillStyle=cream;ctx.fillRect(-280,-250,560,520);
+ if(CAT_CUTOUT.complete&&CAT_CUTOUT.naturalWidth){
+  const maxW=500,maxH=390,iw=CAT_CUTOUT.naturalWidth,ih=CAT_CUTOUT.naturalHeight;
+  const s=Math.min(maxW/iw,maxH/ih),dw=iw*s,dh=ih*s;
+  ctx.drawImage(CAT_CUTOUT,-dw/2,-236+(390-dh)/2,dw,dh);
+ }
+ ctx.fillStyle=ink;ctx.font="36px 'Permanent Marker',cursive";ctx.textAlign='center';
+ ctx.fillText('drooling cat',0,230);
+ ctx.restore();
+ const meters=Number(info.d||0).toLocaleString('en-US');
+ ctx.fillStyle=blue;ctx.font="400 108px 'Bowlby One',sans-serif";ctx.textAlign='center';
+ ctx.fillText(meters+'m',540,960);
+ ctx.fillStyle=red;ctx.font='700 40px Caveat,cursive';
+ ctx.fillText('score',540,1010);
+ const rows=[
+  ['drooling cats saved',String(info.followers||0)],
+  ['roses collected',String(info.roses||0)],
+  ['run time',runClock(info.runMs)],
+  ['distance travelled',meters+'m']
  ];
- lines.forEach(function(line,i){ctx.fillText(line,540,990+i*58)});
- ctx.fillStyle='#c8361f';
- ctx.font='700 32px ui-rounded,system-ui,sans-serif';
- ctx.fillText('droolingcatmeme.com',540,1248);
+ rows.forEach(function(row,i){
+  const y=1088+i*62;
+  ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=2;ctx.setLineDash([8,7]);
+  ctx.beginPath();ctx.moveTo(130,y+18);ctx.lineTo(950,y+18);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=ink;ctx.font="28px 'Special Elite',monospace";ctx.textAlign='left';
+  ctx.fillText(row[0],130,y);
+  ctx.fillStyle=blue;ctx.font="400 32px 'Bowlby One',sans-serif";ctx.textAlign='right';
+  ctx.fillText(row[1],950,y);
+ });
+ ctx.fillStyle=red;ctx.font='700 40px Caveat,cursive';ctx.textAlign='center';
+ ctx.fillText('droolingcatmeme.com',540,1368);
  ctx.textAlign='left';
  return c;
 }
@@ -691,7 +731,7 @@ async function shareRun(info){
  if(CAT_CUTOUT&&!CAT_CUTOUT.complete){
   await new Promise(function(res){CAT_CUTOUT.onload=res;CAT_CUTOUT.onerror=res});
  }
- const card=renderShareCard(info);
+ const card=await renderShareCard(info);
  const blob=await new Promise(function(res){card.toBlob(res,'image/png')});
  const file=new File([blob],'guh-world-run.png',{type:'image/png'});
  const text=shareText(info);
