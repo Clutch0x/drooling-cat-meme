@@ -79,6 +79,14 @@
   margin-left:3px;
   background-size:24px 26px;
 }
+/* Phone portrait: the playfield sits fully above the A/B deck. Desktop stays overlaid. */
+html.phone-play,html.phone-play body{height:var(--app-h,100dvh)}
+html.phone-play #gameWrap{height:var(--app-h,100dvh);min-height:0;justify-content:flex-start;overflow:hidden}
+html.phone-play #topbar{width:100%;flex:0 0 auto}
+html.phone-play #stage{flex:0 0 auto;width:100%;max-width:100%;min-height:0;height:auto;margin-top:auto;aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;background:transparent;box-shadow:none;border-radius:0;overflow:hidden}
+html.phone-play #stage canvas{flex:0 0 auto;max-width:100%}
+html.phone-play #controls{position:relative;left:auto;right:auto;bottom:auto;width:100%;margin-top:0;z-index:4;flex:0 0 auto}
+html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);height:auto}
 #overlay{display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:manipulation}
 #panel{max-height:none;margin:auto;flex:0 0 auto}
 .lb{max-height:min(30vh,240px)}
@@ -975,7 +983,44 @@ function setHelp(open){
  pop.hidden=!open;
  btn.setAttribute('aria-expanded',open?'true':'false');
  try{localStorage.setItem('guh_controls_open',open?'1':'0')}catch(e){}
+ fitPlayfield();
 }
+const phoneQuery=window.matchMedia('(max-width: 840px) and (orientation: portrait)');
+function fitPlayfield(){
+ const vv=window.visualViewport;
+ const vh=vv?vv.height:window.innerHeight;
+ document.documentElement.style.setProperty('--app-h',Math.round(vh)+'px');
+ const phone=phoneQuery.matches;
+ document.documentElement.classList.toggle('phone-play',phone);
+ const canvasEl=el('game'),stage=el('stage'),controls=el('controls');
+ if(!phone||!canvasEl||!stage||!controls){
+  if(canvasEl){canvasEl.style.width='';canvasEl.style.height=''}
+  return;
+ }
+ const deck=controls.offsetHeight||118;
+ document.documentElement.style.setProperty('--deck',deck+'px');
+ const wrap=el('gameWrap');
+ const cs=getComputedStyle(wrap);
+ const pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+ const help=el('helpPop');
+ const helpH=help&&!help.hidden?help.offsetHeight:0;
+ const top=el('topbar')?el('topbar').offsetHeight:0;
+ const room=Math.max(120,wrap.clientHeight-pad-top-helpH-deck);
+ const maxW=wrap.clientWidth||window.innerWidth;
+ let h=room,w=h*0.75;
+ if(w>maxW){w=maxW;h=w/0.75}
+ w=Math.floor(w);h=Math.floor(h);
+ if(canvasEl.style.width!==w+'px')canvasEl.style.width=w+'px';
+ if(canvasEl.style.height!==h+'px')canvasEl.style.height=h+'px';
+}
+phoneQuery.addEventListener&&phoneQuery.addEventListener('change',fitPlayfield);
+window.addEventListener('resize',fitPlayfield);
+if(window.visualViewport){
+ visualViewport.addEventListener('resize',fitPlayfield);
+ visualViewport.addEventListener('scroll',fitPlayfield);
+}
+fitPlayfield();
+window.addEventListener('load',fitPlayfield);
 el('helpToggle').onclick=()=>setHelp(el('helpPop').hidden);
 try{ if(localStorage.getItem('guh_controls_open')==='1') setHelp(true); }catch(e){}
 p={distance:0,followers:0,roses:0,power:0,trail:[]};
