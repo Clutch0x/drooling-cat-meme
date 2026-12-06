@@ -1198,18 +1198,29 @@ function drawRose(x,y){
 }
 function drawDrop(x,y){g.save();g.translate(Math.round(x),Math.round(y));g.fillStyle='#237ba8';g.beginPath();g.moveTo(0,-20);g.bezierCurveTo(16,2,16,18,0,20);g.bezierCurveTo(-16,18,-16,2,0,-20);g.fill();g.fillStyle='#68d9f8';g.beginPath();g.moveTo(-2,-14);g.bezierCurveTo(9,3,11,13,0,16);g.bezierCurveTo(-11,13,-9,3,-2,-14);g.fill();g.fillStyle='#e4fbff';rect(-5,1,4,8);g.restore()}
 const skies=[['#80c4ec','#d1effa','#738fb6'],['#b9b4df','#f4d6e6','#7d84b3'],['#edb18c','#ffe2ad','#a17b9d'],['#4c689b','#a2a7ce','#3e527e']];
-let cloudSprite=null;
+let cloudSprites=null;
 const buildingSprites={};
-function getCloudSprite(){
- if(cloudSprite) return cloudSprite;
- const c=document.createElement('canvas');
- c.width=85; c.height=31;
- const cg=c.getContext('2d');
- cg.fillStyle='#f1f5fa';
- cg.fillRect(0,13,85,17);
- cg.fillRect(17,0,54,18);
- cloudSprite=c;
- return c;
+function getCloudSprites(){
+ if(cloudSprites) return cloudSprites;
+ // A few silhouettes, same paper-white pixels. Bottom of each sprite is the shared baseline.
+ const shapes=[
+  [[0,13,86,16],[18,0,52,18]],
+  [[0,10,46,12],[8,0,26,14]],
+  [[0,8,124,14],[22,0,34,12],[74,0,28,10]],
+  [[4,22,64,16],[10,10,48,16],[18,0,32,14]],
+  [[0,12,104,15],[6,0,30,16],[62,2,34,14]]
+ ];
+ cloudSprites=shapes.map(function(rects){
+  let w=1,h=1;
+  for(let i=0;i<rects.length;i++){w=Math.max(w,rects[i][0]+rects[i][2]);h=Math.max(h,rects[i][1]+rects[i][3]);}
+  const c=document.createElement('canvas');
+  c.width=w; c.height=h;
+  const cg=c.getContext('2d');
+  cg.fillStyle='#f1f5fa';
+  for(let i=0;i<rects.length;i++) cg.fillRect(rects[i][0],rects[i][1],rects[i][2],rects[i][3]);
+  return c;
+ });
+ return cloudSprites;
 }
 function getBuildingSprite(si,i){
  const h=45+(i*23)%85, key=si+'/'+h;
@@ -1231,10 +1242,11 @@ function background(){
  g.fillStyle=t[0];rect(0,0,W,H);
  g.fillStyle=t[1];rect(0,530,W,110);
  g.fillStyle=index===3?'#e8e8ff':'#ffe6b1';g.beginPath();g.arc(402,120,30,0,Math.PI*2);g.fill();
- const cloud=getCloudSprite();
+ const clouds=getCloudSprites();
  for(let i=0;i<11;i++){
   const x=((i*153-cam*.16)%1700+1700)%1700-180, y=90+(i*61)%290;
-  g.drawImage(cloud, Math.round(x), Math.round(y-13));
+  const cloud=clouds[i%clouds.length];
+  g.drawImage(cloud, Math.round(x), Math.round(y+17-cloud.height));
  }
  for(let i=0;i<12;i++){
   const x=((i*155-cam*.32)%2000+2000)%2000-170;
