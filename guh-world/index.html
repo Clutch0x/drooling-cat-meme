@@ -41,7 +41,7 @@
 #topbar{width:min(100%,480px);padding:9px 17px;min-height:59px}.brand b{font-size:16px;letter-spacing:1.5px}.brand small{color:#92b7c8}.tag{background:#142835;border-color:#527a8b}
 #stage{width:min(100vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 70px)*.75),480px);border:0;border-radius:16px;box-shadow:0 0 0 1px #8ccfe850,0 22px 65px #0009}
 #stage:after{border-color:#ffffff16}#hud{padding:11px}.score{padding:7px 10px;min-width:0;border-radius:12px;background:#102333e9;border-color:#9cdeee65}.score strong{font-size:25px}.stat{background:#102333e9;border-color:#9cdeee65;border-radius:11px}
-#power{left:11px;top:75px;background:#102b3bdc;padding:5px 8px}#controls{height:116px;padding:9px 10px 10px;gap:9px;background:linear-gradient(180deg,#243d4a,#0d1c2a 16%,#0a1623);border-top:2px solid #87d6e5}
+#power{left:11px;top:118px;background:#102b3bdc;padding:5px 8px}#controls{height:116px;padding:9px 10px 10px;gap:9px;background:linear-gradient(180deg,#243d4a,#0d1c2a 16%,#0a1623);border-top:2px solid #87d6e5}
 .control{height:100%;width:auto;flex:1 1 0;border-radius:19px;box-shadow:inset 0 2px #ffffff4b,0 4px 0 #08131b,0 8px 14px #0005}
 #jump{background:linear-gradient(165deg,#78d0e9,#287d9f 56%,#17516e);border-color:#c4f5ff}#dash{background:linear-gradient(165deg,#c09ed7,#86649f 56%,#58416f);border-color:#e9d6fa}
 .controlLetter{font-size:39px}.controlText{font-size:11px}.deckTitle{flex:0 0 46px}.deckTitle b{font-size:7px}.deckGlyph{font-size:19px}
@@ -119,12 +119,71 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 #helpPop p{margin:2px 0}#helpPop b{color:#8adbf4;margin-right:6px}
 .nameErr{min-height:1.1em;margin:6px 0 8px;color:#ffb7c9;font-size:11px;font-weight:800;letter-spacing:.4px}
 
+/* Church chrome. The run itself is unchanged. */
+#gameWrap{background:#2a2520}
+#topbar .brand b{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:34px;letter-spacing:0;color:#efe4cf;line-height:.9}
+#topbar .brand small{display:none}
+.tag{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:3px 3px 0 #2b4dff;font-family:'Special Elite',monospace;letter-spacing:0;text-transform:lowercase}
+.liveDot{background:#c8361f;box-shadow:none}
+#helpToggle,.audioToggle{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;border-radius:4px;box-shadow:3px 3px 0 #2b4dff;font-family:'Bowlby One',sans-serif;font-weight:400;letter-spacing:.04em;text-transform:lowercase}
+.audioToggle[aria-pressed="true"]{background:#2b4dff;color:#fff;border-color:#1d1a16}
+#helpPop{background:#efe4cf;color:#1d1a16;border:2px solid #1d1a16;border-radius:0;box-shadow:5px 6px 0 #2b4dff;font-family:'Special Elite',monospace}
+#helpPop b{color:#2b4dff}
+#stage{border:0;border-radius:0;box-shadow:none}
+#hud .score,#hud .stat,#power{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;border-radius:2px;box-shadow:3px 4px 0 #2b4dff}
+#hud .score small,#hud .statLabel,#power{font-family:'Special Elite',monospace;color:#1d1a16;letter-spacing:.04em}
+#hud .score strong,#hud .stat b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff}
+#power .powerTrack{background:#efe4cf;border:1px solid #1d1a16}
+#power .powerTrack>span{background:#2b4dff}
+#controls{background:#efe4cf;border-top:2px solid #1d1a16;box-shadow:none}
+.control{border:2px solid #1d1a16;border-radius:6px;color:#fff;box-shadow:4px 5px 0 #1d1a16;background:#2b4dff}
+.controlLetter,.controlText{font-family:'Bowlby One',sans-serif;font-weight:400;text-shadow:none;letter-spacing:.04em}
+.control.down,.control:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #1d1a16}
+#jump{background:#2b4dff;border-color:#1d1a16}
+#dash{background:#c8361f;border-color:#1d1a16}
+#overlay{background:rgba(42,37,32,.55);overflow:hidden}
+#panel{width:min(100% - 28px,340px);max-height:100%;padding:14px 14px 12px;color:#1d1a16;background:#efe4cf;background-image:linear-gradient(rgba(0,0,0,.045) 1px,transparent 1px);background-size:100% 28px;border:2px solid #1d1a16;border-radius:0;box-shadow:8px 10px 0 #2b4dff;font-family:'Special Elite',monospace;animation:sheetIn .42s cubic-bezier(.2,1.35,.35,1) both}
+@keyframes sheetIn{from{opacity:0;transform:translateY(16px) rotate(-1.2deg) scale(.97)}to{opacity:1;transform:none}}
+#panel h1{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:clamp(46px,12vw,72px);line-height:.86;color:#1d1a16;margin:0 0 6px;letter-spacing:0}
+#panel .aside{font-family:Caveat,cursive;font-weight:700;font-size:30px;line-height:1;color:#c8361f;margin:0}
+#panel .tagline{font-family:'Special Elite',monospace;font-size:14px;line-height:1.35;color:#1d1a16;margin:8px 0 12px}
+#panel button{width:100%;min-height:46px;padding:10px 14px;border:2px solid #1d1a16;border-radius:4px;background:#1d1a16;color:#efe4cf;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:16px;letter-spacing:.03em;text-transform:lowercase;box-shadow:4px 5px 0 #2b4dff;cursor:pointer}
+#panel button:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #2b4dff}
+#panel button.ghost{background:#fbf8f1;color:#1d1a16;box-shadow:4px 5px 0 #1d1a16;margin-top:8px}
+.polaroid{position:relative;display:inline-block;background:#fbf8f1;padding:8px 8px 26px;margin:2px auto 8px;box-shadow:0 10px 18px rgba(0,0,0,.18)}
+.polaroid img{display:block;width:118px;height:auto;animation:catWobble 3.2s ease-in-out infinite;transform-origin:50% 100%}
+.polaroid span{position:absolute;left:0;right:0;bottom:4px;font-family:'Permanent Marker',cursive;font-size:13px}
+@keyframes catWobble{0%,100%{transform:rotate(1.2deg)}50%{transform:rotate(-1.6deg)}}
+.endStats{list-style:none;margin:8px 0 10px;padding:0;text-align:left}
+.endStats li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed rgba(29,26,22,.35);font-size:14px}
+.endStats b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff;font-size:16px}
+.endActs{display:flex;gap:8px;align-items:stretch}
+.endActs #again{flex:1.35}
+.endActs #shareRun{flex:1;background:#fbf8f1;color:#1d1a16;box-shadow:4px 5px 0 #1d1a16}
+.claimRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#panel .claimRow input{width:auto;flex:1;background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;border-radius:0}
+#panel .claimRow button{width:auto;flex:0 0 auto}
+.claimRow .nameErr{flex:1 1 100%;min-height:0;margin:0;color:#c8361f;font-family:Caveat,cursive;font-size:18px}
+.claimRow input{flex:1;min-height:42px;margin:0;border:2px solid #1d1a16;border-radius:0;background:#fbf8f1;color:#1d1a16;font-family:'Special Elite',monospace}
+.claimRow button{width:auto;min-height:42px;margin:0;padding:8px 12px}
+#panel.ranks h1{font-size:48px}
+#panel .tabs button{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:none}
+#panel .tabs button.on{background:#2b4dff;color:#fff}
+.lbRow{color:#1d1a16;font-family:'Special Elite',monospace;font-weight:400}
+.lbRow i{color:#2b4dff}
+.lbRow b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff}
+.lbRow.me{background:rgba(43,77,255,.12)}
+.lbSoon,.reset{color:#c8361f;font-family:Caveat,cursive;font-weight:700}
+#panel small{color:#1d1a16;font-family:'Special Elite',monospace;letter-spacing:0;margin-top:10px}
+@media(max-height:740px){.polaroid img{width:86px}#panel{padding:10px 12px}#panel h1{font-size:44px}.endStats li{padding:2px 0;font-size:13px}#panel button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){#panel,.polaroid img{animation:none}}
+
 </style>
 </head>
 <body>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <main id="gameWrap">
- <header id="topbar"><div class="brand"><div><b>GUH WORLD</b><small>UNEMPLOYMENT · ARCADE</small></div></div><div class="topActions"><button type="button" id="helpToggle" aria-expanded="false" aria-controls="helpPop">controls</button><button type="button" id="musicToggle" class="audioToggle" aria-pressed="true" aria-label="Turn music off">music</button><button type="button" id="sfxToggle" class="audioToggle" aria-pressed="true" aria-label="Turn sound effects off">sfx</button><span class="tag"><span class="liveDot"></span> ONE LIFE</span></div></header>
+ <header id="topbar"><div class="brand"><div><b>guh world</b></div></div><div class="topActions"><button type="button" id="helpToggle" aria-expanded="false" aria-controls="helpPop">controls</button><button type="button" id="musicToggle" class="audioToggle" aria-pressed="true" aria-label="Turn music off">music</button><button type="button" id="sfxToggle" class="audioToggle" aria-pressed="true" aria-label="Turn sound effects off">sfx</button><span class="tag"><span class="liveDot"></span> one life</span></div></header>
  <div id="helpPop" hidden>
   <p><b>JUMP</b>space, up arrow, W, or the A button</p>
   <p><b>DASH</b>shift, X, or the B button</p>
@@ -132,10 +191,10 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
   <p><b>MUSIC</b><span id="helpMusic">on. tap music to turn it off.</span></p>
  </div>
  <div id="stage"><canvas id="game" width="480" height="640" aria-label="GUH WORLD game"></canvas>
-  <div id="hud"><div class="score"><small>DISTANCE</small><strong id="distance">0m</strong><small id="best">BEST 0m</small></div><div class="stats"><span class="stat crewStat"><span class="statLabel">DROOL CREW</span><b id="cats">0</b></span><span class="stat roseStat"><span class="roseMark" aria-hidden="true"></span><b id="roses">0</b></span></div></div>
+  <div id="hud"><div class="score"><small>distance</small><strong id="distance">0m</strong><small id="best">best 0m</small></div><div class="stats"><span class="stat crewStat"><span class="statLabel">cats</span><b id="cats">0</b></span><span class="stat roseStat"><span class="roseMark" aria-hidden="true"></span><b id="roses">0</b></span></div></div>
   <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div>
   
-  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">JUMP</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">DASH</span></button></div><div id="overlay"><section id="panel"><span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>ONE LIFE · A TO JUMP · B TO DASH</small></section></div>
+  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">jump</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">dash</span></button></div><div id="overlay"><section id="panel"><h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">run from responsibility. rescue the cats. never clock in.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small></section></div>
  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -585,9 +644,9 @@ function generate(){
 }
 function updateHud(){
  el('distance').textContent=Math.floor(p.distance/10)+'m';
- el('best').textContent='BEST '+best+'m';
+ el('best').textContent='best '+best+'m';
  el('cats').textContent=p.followers;el('roses').textContent=p.roses||0;
- el('powerLabel').textContent=p.power>0?'DROOLMAXX':p.cooldown>0?'RECHARGE':'DASH';
+ el('powerLabel').textContent=p.power>0?'droolmaxx':p.cooldown>0?'recharge':'dash';
  el('powerFill').style.width=(p.power>0?100:Math.max(0,100*(1-p.cooldown/85)))+'%';
 }
 function end(){
@@ -612,7 +671,7 @@ function showMenu(){
  state='menu';
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
- el('panel').innerHTML='<span class="eyebrow">THE DROOL IS ETERNAL</span><h1>GUH WORLD</h1><h2>UNEMPLOYMENT <span class="roseAccent" aria-hidden="true"></span></h2><p>RUN FROM RESPONSIBILITY.<br>RESCUE THE CATS. NEVER CLOCK IN.</p><button id="start" type="button">START RUN →</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>ONE LIFE · A TO JUMP · B TO DASH</small>';
+ el('panel').innerHTML='<h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">run from responsibility. rescue the cats. never clock in.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small>';
  el('start').onclick=start;
  el('openBoard').onclick=()=>openBoard('week');
 }
@@ -621,28 +680,25 @@ function showDead(){
  state='dead';
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
- el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="shareRun" class="ghost" type="button">SHARE RUN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
+ const miles=Number(info.d||0).toLocaleString('en-US');
+ el('panel').innerHTML='<p class="aside">you got employed.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="shareRun" type="button">share run</button></div>';
  el('again').onclick=start;
  el('shareRun').dataset.d=info.d;
  el('shareRun').dataset.cats=info.followers||0;
  el('shareRun').dataset.roses=info.roses||0;
  el('shareRun').dataset.ms=info.runMs||0;
  el('shareRun').onclick=function(e){e.stopPropagation();shareRun(info)};
- el('openBoard').onclick=()=>openBoard('week');
  const claim=pendingName;
- if(!claim) return;
  if(playerName()){
-  submitScore(claim.d,claim.runMs,playerName()).then(res=>{
+  if(claim) submitScore(claim.d,claim.runMs,playerName()).then(res=>{
    if(res&&res.ok){
     try{localStorage.setItem('guh_score_sent',String(claim.d))}catch(e){}
     if(pendingName===claim) pendingName=null;
-    return;
    }
-   if(state==='dead'&&pendingName===claim) showNameForm(claim.d,claim.runMs,claim.fresh);
   });
   return;
  }
- showNameForm(claim.d,claim.runMs,claim.fresh);
+ showNameForm(claim?claim.d:(info.d||0), claim?claim.runMs:(info.runMs||0), !!(claim&&claim.fresh));
 }
 const CAT_CUTOUT=new Image();
 CAT_CUTOUT.src='../assets/drooling-cat.jpg';
@@ -751,15 +807,13 @@ async function shareRun(info){
  if(btn) btn.textContent='SAVED';
 }
 function showNameForm(d,runMs,fresh){
- if(el('nameInput')) return;
+ if(playerName()||el('nameInput')) return;
  const box=document.createElement('div');
- box.className='namebox';
- const label=document.createElement('p');
- label.textContent=fresh?'NEW BEST. CLAIM A NAME.':('CLAIM YOUR BEST. '+d+'m');
+ box.className='claimRow';
  const input=document.createElement('input');
  input.id='nameInput';
  input.maxLength=15;
- input.placeholder='YOUR_NAME';
+ input.placeholder='your name';
  input.autocomplete='off';
  input.autocapitalize='none';
  input.spellcheck=false;
@@ -768,32 +822,27 @@ function showNameForm(d,runMs,fresh){
  err.className='nameErr';
  const btn=document.createElement('button');
  btn.type='button';
- btn.textContent='SAVE NAME';
+ btn.textContent='save';
  async function saveName(){
   const check=cleanName(input.value);
-  if(!check.ok){err.textContent=check.error;return}
+  if(!check.ok){err.textContent=String(check.error||'').toLowerCase();return}
   btn.disabled=true;
-  const res=await submitScore(d,runMs,check.name);
+  try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
+  const res=d>0?await submitScore(d,runMs,check.name):{ok:true};
   if(res&&res.ok){
-   try{
-    localStorage.setItem('guh_player_name',check.name);
-    localStorage.setItem('guh_score_sent',String(d));
-   }catch(e){}
+   try{localStorage.setItem('guh_score_sent',String(d))}catch(e){}
    pendingName=null;
-   err.textContent=res.weekly_rank?('WEEKLY #'+res.weekly_rank):'ON THE BOARD';
-   btn.remove();
-   input.disabled=true;
+   box.remove();
    return;
   }
-  const why={name_taken:'THAT NAME IS TAKEN',profanity:'PICK ANOTHER NAME',invalid_name:'LETTERS, NUMBERS, OR _',too_fast:'THAT RUN DID NOT COUNT',rate:'EASY. TRY AGAIN IN A MINUTE',banned:'THAT NAME IS BLOCKED'};
-  err.textContent=(res&&why[res.error])||'THE BOARD DID NOT TAKE THAT. TRY AGAIN.';
+  const why={name_taken:'that name is taken',profanity:'pick another name',invalid_name:'letters, numbers, or _',too_fast:'that run did not count',rate:'easy. try again in a minute',banned:'that name is blocked'};
+  err.textContent=(res&&why[res.error])||'saved here. the board did not take it.';
   btn.disabled=false;
  }
  btn.onclick=saveName;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveName()}});
- box.append(label,input,err,btn);
- el('again').before(box);
- input.focus();
+ box.append(input,btn,err);
+ el('panel').appendChild(box);
 }
 async function submitScore(distance,runMs,name){
  if(!sb) return {ok:false,error:'offline'};
@@ -809,12 +858,12 @@ function openBoard(which){
  const panel=el('panel');
  panel.className='';
  panel.classList.add('ranks');
- panel.innerHTML='<span class="eyebrow">THE DROOL IS ETERNAL</span><h1>RANKS</h1><div class="tabs"><button type="button" id="tabWeek">THIS WEEK</button><button type="button" id="tabAll">ALL TIME</button></div><p class="reset" id="resetLabel"></p><div class="lb" id="lb"></div><div id="lbMe"></div><button type="button" id="closeBoard" class="ghost">BACK</button>';
+ panel.innerHTML='<h1>ranks</h1><div class="tabs"><button type="button" id="tabWeek">this week</button><button type="button" id="tabAll">all time</button></div><p class="reset" id="resetLabel"></p><div class="lb" id="lb"></div><div id="lbMe"></div><button type="button" id="closeBoard" class="ghost">back</button>';
  el('tabWeek').classList.toggle('on',week);
  el('tabAll').classList.toggle('on',!week);
  el('tabWeek').onclick=()=>openBoard('week');
  el('tabAll').onclick=()=>openBoard('all');
- el('resetLabel').textContent=week?'resets Monday 00:00 UTC':'';
+ el('resetLabel').textContent=week?'resets monday 00:00 utc':'';
  el('closeBoard').onclick=()=>{if(boardFrom==='dead') showDead(); else showMenu()};
  fillBoard(week?'guh_weekly':'guh_alltime');
 }
