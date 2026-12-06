@@ -85,23 +85,23 @@
 #overlay{display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:manipulation}
 #panel{max-height:none;margin:auto;flex:0 0 auto}
 .lb{max-height:min(30vh,240px)}
-#panel.ranks{padding:16px 12px 12px}
-#panel.ranks h1{font-size:34px;margin:6px 0 2px}
-#panel.ranks .reset{margin:4px 0}
+#panel.ranks{padding:10px 12px 8px}
+#panel.ranks h1{font-size:28px;margin:2px 0 0}
+#panel.ranks .reset{margin:2px 0}
 #panel button.ghost{background:transparent;color:#d7f4ff;border:1px solid #8fd4ea;box-shadow:none;margin-top:8px;min-height:46px}
-.lbRow{padding:5px 8px}
 #panel .tabs{display:flex;gap:8px;margin:8px 0 0}
 #panel .tabs button{width:auto;flex:1;min-height:42px;margin:0;font-size:11px;box-shadow:none;background:#143044;color:#d7f4ff;border-color:#7ec8de}
 #panel .tabs button.on{background:linear-gradient(#a5edfa,#62c6e7);color:#0c2d40}
 .reset{font-size:9px;letter-spacing:1px;color:#9ec4d6;margin:6px 0 8px}
 .lb{max-height:280px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:left;margin:0 0 8px}
-.lbRow{display:flex;gap:8px;align-items:baseline;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:800;color:#d5e7f2}
+.lbRow{display:flex;gap:6px;align-items:center;padding:1px 6px;border-radius:6px;font-size:12px;line-height:1;font-weight:800;color:#d5e7f2}
 .lbRow.top{background:rgba(244,196,48,.22)}
 .lbRow.me{box-shadow:inset 3px 0 #8adbf4}
-.lbRow .who{display:flex;flex-direction:column;min-width:0;flex:1}
-.lbRow .who small{font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lbRow i{color:#8adbf4;width:32px;flex:none;font-style:normal}
-.lbRow b{margin-left:auto;font-variant-numeric:tabular-nums}
+.lbRow .who{display:flex;flex-direction:column;gap:0;min-width:0;flex:1;line-height:1}
+.lbRow .nm{display:block;margin:0;font-size:12px;line-height:1.05;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel .lbRow small{display:block;margin:0;padding:0;font-size:9px;line-height:1.05;font-weight:700;letter-spacing:.01em;color:#c5d9e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbRow i{color:#8adbf4;width:22px;flex:none;font-style:normal;line-height:1}
+.lbRow b{margin-left:auto;font-variant-numeric:tabular-nums;line-height:1}
 .lbSoon{padding:12px 4px;color:#c5d9e6;font-size:12px;font-weight:800;letter-spacing:.6px}
 .namebox{margin:0 0 12px}
 #panel input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ad8ea;background:#08131d;color:#fff;padding:10px 12px;font-weight:800;letter-spacing:1px;touch-action:manipulation;-webkit-user-select:text;user-select:text}
@@ -465,8 +465,8 @@ function fitBoard(){
  const lb=el('lb'), back=el('closeBoard'), controls=el('controls'), pin=el('lbMe');
  if(!lb||!back||!controls) return;
  const pinH=pin?pin.getBoundingClientRect().height:0;
- const room=controls.getBoundingClientRect().top-lb.getBoundingClientRect().top-back.getBoundingClientRect().height-pinH-22;
- lb.style.maxHeight=Math.max(72, Math.floor(room))+'px';
+ const room=controls.getBoundingClientRect().top-lb.getBoundingClientRect().top-back.getBoundingClientRect().height-pinH-16;
+ lb.style.maxHeight=Math.max(148, Math.floor(room))+'px';
 }
 function boardCount(value,one,many){
  if(value==null||value==='') return '—';
@@ -493,10 +493,12 @@ function boardRow(row,id){
  place.textContent=String(row.place);
  const who=document.createElement('span');
  who.className='who';
- who.textContent=row.name;
+ const nm=document.createElement('span');
+ nm.className='nm';
+ nm.textContent=row.name;
  const extra=document.createElement('small');
  extra.textContent=boardCount(row.cats,'cat','cats')+' · '+boardCount(row.roses,'rose','roses')+' · '+boardTime(row.run_ms);
- who.appendChild(extra);
+ who.append(nm,extra);
  const dist=document.createElement('b');
  dist.textContent=Number(row.distance).toLocaleString('en-US')+'m';
  line.append(place,who,dist);
