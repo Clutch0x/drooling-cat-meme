@@ -24,6 +24,8 @@ create table if not exists public.guh_scores (
   period text not null,
   distance integer not null,
   run_ms integer not null,
+  cats integer not null default 0,
+  roses integer not null default 0,
   removed boolean not null default false,
   updated_at timestamptz not null default now(),
   primary key (player_id, period),
@@ -55,7 +57,9 @@ create or replace function public.submit_guh_score(
   player_id uuid,
   name text,
   distance integer,
-  run_ms integer
+  run_ms integer,
+  cats integer,
+  roses integer
 ) returns jsonb
 language plpgsql
 security definer
@@ -67,6 +71,8 @@ declare
   low text := lower(clean);
   meters integer := distance;
   ms integer := run_ms;
+  n_cats integer := coalesce(cats, 0);
+  n_roses integer := coalesce(roses, 0);
   bad text[] := array[
     'ass','fuck','shit','bitch','cunt','dick','cock','porn','nazi','rape',
     'slut','whore','fag','faggot','nigger','nigga','retard','kike','spic',
@@ -83,7 +89,9 @@ declare
 begin
   if pid is null or meters is null or ms is null
      or meters < 1 or meters > 100000
-     or ms < 1 or ms > 604800000 then
+     or ms < 1 or ms > 604800000
+     or n_cats < 0 or n_cats > 100000
+     or n_roses < 0 or n_roses > 100000 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
   if meters > ((ms / 1000.0) * 80) + 15 then
@@ -156,6 +164,8 @@ begin
   update public.guh_scores as s
   set distance = meters,
       run_ms = ms,
+      cats = n_cats,
+      roses = n_roses,
       updated_at = now(),
       removed = false
   where s.player_id = pid
@@ -165,13 +175,15 @@ begin
     select 1 from public.guh_scores s
     where s.player_id = pid and s.period = week_key
   ) then
-    insert into public.guh_scores (player_id, period, distance, run_ms, removed)
-    values (pid, week_key, meters, ms, false);
+    insert into public.guh_scores (player_id, period, distance, run_ms, cats, roses, removed)
+    values (pid, week_key, meters, ms, n_cats, n_roses, false);
   end if;
 
   update public.guh_scores as s
   set distance = meters,
       run_ms = ms,
+      cats = n_cats,
+      roses = n_roses,
       updated_at = now(),
       removed = false
   where s.player_id = pid
@@ -181,8 +193,8 @@ begin
     select 1 from public.guh_scores s
     where s.player_id = pid and s.period = 'all'
   ) then
-    insert into public.guh_scores (player_id, period, distance, run_ms, removed)
-    values (pid, 'all', meters, ms, false);
+    insert into public.guh_scores (player_id, period, distance, run_ms, cats, roses, removed)
+    values (pid, 'all', meters, ms, n_cats, n_roses, false);
   end if;
 
   select s.distance into stored
@@ -218,8 +230,8 @@ begin
 end;
 $$;
 
-revoke all on function public.submit_guh_score(uuid, text, integer, integer) from public, anon, authenticated;
-grant execute on function public.submit_guh_score(uuid, text, integer, integer) to anon, authenticated;
+revoke all on function public.submit_guh_score(uuid, text, integer, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.submit_guh_score(uuid, text, integer, integer, integer, integer) to anon, authenticated;
 
 create or replace view public.guh_weekly
 with (security_invoker = false) as
@@ -228,7 +240,10 @@ select
   p.name,
   s.distance,
   s.updated_at,
-  rank() over (order by s.distance desc, s.updated_at asc) as place
+  rank() over (order by s.distance desc, s.updated_at asc) as place,
+  s.run_ms,
+  s.cats,
+  s.roses
 from public.guh_scores s
 join public.guh_players p on p.player_id = s.player_id
 where s.period = to_char((date_trunc('week', timezone('utc', now())))::date, 'YYYY-MM-DD')
@@ -242,7 +257,10 @@ select
   p.name,
   s.distance,
   s.updated_at,
-  rank() over (order by s.distance desc, s.updated_at asc) as place
+  rank() over (order by s.distance desc, s.updated_at asc) as place,
+  s.run_ms,
+  s.cats,
+  s.roses
 from public.guh_scores s
 join public.guh_players p on p.player_id = s.player_id
 where s.period = 'all'
