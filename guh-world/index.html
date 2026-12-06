@@ -285,9 +285,24 @@ function sfxPlay(ac,kind){
  const dest=busesFor(ac).sfx;
  const t=ac.currentTime;
  if(kind==='jump'){
-  toneSweep(ac,dest,t,620,180,0.32,0.55,'sine');
-  toneSweep(ac,dest,t,310,140,0.28,0.22,'triangle');
-  noiseBurst(ac,dest,t,0.08,0.16,'highpass',900);
+  const o=ac.createOscillator();
+  o.type='sine';
+  o.frequency.setValueAtTime(460,t);
+  o.frequency.exponentialRampToValueAtTime(168,t+0.34);
+  const lp=ac.createBiquadFilter();
+  lp.type='lowpass';
+  lp.frequency.setValueAtTime(780,t);
+  lp.frequency.exponentialRampToValueAtTime(380,t+0.34);
+  const og=envGain(ac,t,0.175,0.045,0.12,0.34);
+  o.connect(lp); lp.connect(og); og.connect(dest);
+  o.start(t); o.stop(t+0.36);
+  const o2=ac.createOscillator();
+  o2.type='sine';
+  o2.frequency.setValueAtTime(230,t);
+  o2.frequency.exponentialRampToValueAtTime(112,t+0.3);
+  const og2=envGain(ac,t,0.05,0.05,0.1,0.3);
+  o2.connect(og2); og2.connect(dest);
+  o2.start(t); o2.stop(t+0.32);
   return;
  }
  if(kind==='dash'){
@@ -299,7 +314,7 @@ function sfxPlay(ac,kind){
   lp.type='lowpass';
   lp.frequency.setValueAtTime(1200,t);
   lp.frequency.exponentialRampToValueAtTime(360,t+0.4);
-  const og=envGain(ac,t,0.4,0.02,0.12,0.42);
+  const og=envGain(ac,t,0.3,0.02,0.12,0.42);
   o.connect(lp); lp.connect(og); og.connect(dest);
   o.start(t); o.stop(t+0.44);
   const n=ac.createBufferSource(),f=ac.createBiquadFilter();
@@ -307,7 +322,7 @@ function sfxPlay(ac,kind){
   f.type='bandpass'; f.Q.value=0.55;
   f.frequency.setValueAtTime(1800,t);
   f.frequency.exponentialRampToValueAtTime(280,t+0.4);
-  const amp=envGain(ac,t,0.42,0.03,0.12,0.42);
+  const amp=envGain(ac,t,0.3,0.03,0.12,0.42);
   n.connect(f); f.connect(amp); amp.connect(dest);
   n.start(t); n.stop(t+0.44);
   return;
