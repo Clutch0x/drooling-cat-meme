@@ -49,14 +49,21 @@ button,input{font:inherit;color:inherit}
 .cta{display:flex;align-items:center;gap:26px;margin-top:28px;flex-wrap:wrap}
 a.guhplay{background:var(--ink);color:var(--paper);box-shadow:6px 7px 0 var(--red);transform:rotate(1.4deg);text-decoration:none}
 a.guhplay:before{border-color:rgba(239,228,207,.55)}
-.guh-top{display:block;margin-top:18px;max-width:340px;background:#fbf8f1;color:inherit;text-decoration:none;border:2px solid var(--ink);box-shadow:5px 6px 0 var(--blue);padding:10px 12px 12px;transform:rotate(-1deg)}
+.guh-top{display:block;margin-top:18px;max-width:420px;background:#fbf8f1;color:inherit;border:2px solid var(--ink);box-shadow:5px 6px 0 var(--blue);padding:10px 12px 12px;transform:rotate(-1deg)}
 .guh-top[hidden]{display:none !important}
+.guh-top-link{display:block;color:inherit;text-decoration:none}
 .guh-top-k{display:block;font-family:'Bowlby One',sans-serif;font-size:12px;letter-spacing:.08em;color:var(--blue)}
 .guh-top-t{display:block;font-family:Caveat,cursive;font-size:28px;line-height:1;color:var(--red);margin-bottom:6px}
 .guh-top ol{list-style:none;margin:0;padding:0}
-.guh-top li{display:flex;gap:8px;align-items:baseline;font-family:'Special Elite',monospace;font-size:14px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.2)}
-.guh-top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.guh-top li b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
+.guh-top-rest{max-height:300px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-top:4px;border-top:1px dashed rgba(0,0,0,.28)}
+.guh-top-rest[hidden]{display:none !important}
+.guh-top li{display:flex;flex-wrap:wrap;gap:1px 8px;align-items:baseline;font-family:'Special Elite',monospace;font-size:14px;padding:4px 4px;border-bottom:1px dashed rgba(0,0,0,.18)}
+.guh-top li.top{background:linear-gradient(90deg,rgba(244,196,48,.62),rgba(244,196,48,.16))}
+.guh-top li.quiet{opacity:.78}
+.guh-top li.me{box-shadow:inset 3px 0 var(--blue)}
+.guh-top li .who{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guh-top li .meta{flex:1 1 100%;font-size:11px;letter-spacing:.01em;opacity:.85}
+.guh-top li b{margin-left:auto;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
 .stampbtn{position:relative;display:inline-block;font-family:'Bowlby One',sans-serif;font-size:26px;text-transform:uppercase;padding:22px 30px;color:#fff;background:var(--blue);border:0;border-radius:6px;transform:rotate(-2deg);box-shadow:6px 7px 0 var(--ink);letter-spacing:.02em;cursor:pointer;text-align:center}
 .stampbtn:before{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.7);border-radius:4px;pointer-events:none}
 .stampbtn:active{transform:rotate(-1deg) translate(2px,2px);box-shadow:3px 3px 0 var(--ink)}
@@ -207,11 +214,14 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
       <span class="hand">↖ leave an offering</span>
       <a class="stampbtn guhplay" href="guh-world/">play guh world</a>
     </div>
-    <a class="guh-top" id="guhTop5" href="guh-world/" hidden>
-      <span class="guh-top-k">GUH WORLD</span>
-      <span class="guh-top-t">all-time top 5</span>
-      <ol id="guhTop5List"></ol>
-    </a>
+    <div class="guh-top" id="guhTop5" hidden>
+      <a class="guh-top-link" href="guh-world/">
+        <span class="guh-top-k">GUH WORLD</span>
+        <span class="guh-top-t">all-time board</span>
+      </a>
+      <ol class="guh-top-best" id="guhTopBest"></ol>
+      <div class="guh-top-rest" id="guhTopRest" hidden><ol id="guhTopRestList"></ol></div>
+    </div>
   </div>
   <div class="altar">
     <div class="rays"></div>
@@ -871,27 +881,66 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     else countOnce();
   }
 
+  function guhStat(value, one, many){
+    if(value == null || value === '') return '—';
+    const n = Number(value);
+    if(!Number.isFinite(n)) return '—';
+    return n + ' ' + (n === 1 ? one : many);
+  }
+  function guhTime(ms){
+    if(ms == null || ms === '') return '—';
+    const n = Number(ms);
+    if(!Number.isFinite(n)) return '—';
+    const sec = Math.max(0, Math.round(n / 1000));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function guhRow(row, mine){
+    const li = document.createElement('li');
+    const place = Number(row.place) || 0;
+    if(place > 0 && place <= 5) li.classList.add('top');
+    else li.classList.add('quiet');
+    if(mine && String(row.name || '').toLowerCase() === mine) li.classList.add('me');
+    const who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = place + '. ' + (row.name || '');
+    const dist = document.createElement('b');
+    dist.textContent = fmtCount(row.distance) + 'm';
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = guhStat(row.cats, 'cat', 'cats') + ' · ' + guhStat(row.roses, 'rose', 'roses') + ' · ' + guhTime(row.run_ms);
+    li.append(who, dist, meta);
+    return li;
+  }
+  async function loadGuhRows(){
+    const full = await sbClient.from('guh_alltime').select('name,distance,place,run_ms,cats,roses').order('place', { ascending: true }).limit(500);
+    if(!full.error) return full;
+    return sbClient.from('guh_alltime').select('name,distance,place').order('place', { ascending: true }).limit(500);
+  }
   async function loadGuhTop(){
     const box = document.getElementById('guhTop5');
-    const list = document.getElementById('guhTop5List');
-    if(!box || !list || !sbClient) return;
-    const { data, error } = await sbClient.from('guh_alltime').select('name,distance,place').order('place', { ascending: true }).limit(5);
+    const best = document.getElementById('guhTopBest');
+    const rest = document.getElementById('guhTopRest');
+    const restList = document.getElementById('guhTopRestList');
+    if(!box || !best || !rest || !restList || !sbClient) return;
+    const { data, error } = await loadGuhRows();
     if(error || !data) return;
-    list.textContent = '';
+    best.textContent = '';
+    restList.textContent = '';
     if(!data.length){
       const li = document.createElement('li');
       li.textContent = 'the board is bare';
-      list.appendChild(li);
+      best.appendChild(li);
+      rest.hidden = true;
     }else{
+      let mine = '';
+      try{ mine = String(localStorage.getItem('guh_player_name') || '').trim().toLowerCase(); }
+      catch(e){ mine = ''; }
       data.forEach((row) => {
-        const li = document.createElement('li');
-        const name = document.createElement('span');
-        name.textContent = String(row.place) + '. ' + (row.name || '');
-        const dist = document.createElement('b');
-        dist.textContent = fmtCount(row.distance) + 'm';
-        li.append(name, dist);
-        list.appendChild(li);
+        const li = guhRow(row, mine);
+        if(Number(row.place) <= 5) best.appendChild(li);
+        else restList.appendChild(li);
       });
+      rest.hidden = restList.children.length === 0;
     }
     box.hidden = false;
   }
