@@ -600,7 +600,7 @@ function end(){
  }
  bestCats=Math.max(bestCats,p.followers);
  save('guh_unemployment_v2_cats',bestCats);
- lastDead={d,followers:p.followers,roses:p.roses||0,best,bestCats};
+ lastDead={d,followers:p.followers,roses:p.roses||0,best,bestCats,runMs};
  const unclaimed=best>0&&best>claimedBest();
  pendingName=unclaimed?{d:best,runMs:claimMs(best,fresh?runMs:0),fresh}:null;
  showDead();
@@ -614,12 +614,17 @@ function showMenu(){
  el('openBoard').onclick=()=>openBoard('week');
 }
 function showDead(){
- const info=lastDead||{d:0,followers:0,roses:0,best,bestCats};
+ const info=lastDead||{d:0,followers:0,roses:0,best,bestCats,runMs:0};
  state='dead';
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
- el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
+ el('panel').innerHTML='<h1>YOU GOT EMPLOYED.</h1><h2>'+info.d+'m SURVIVED</h2><p>BEST '+info.best+'m · DROOL CREW '+info.followers+' (RECORD '+info.bestCats+') · ROSES '+info.roses+'</p><button id="again" type="button">TRY AGAIN</button><button id="shareRun" class="ghost" type="button">SHARE RUN</button><button id="openBoard" class="ghost" type="button">LEADERBOARD</button><small>one life. no job.</small>';
  el('again').onclick=start;
+ el('shareRun').dataset.d=info.d;
+ el('shareRun').dataset.cats=info.followers||0;
+ el('shareRun').dataset.roses=info.roses||0;
+ el('shareRun').dataset.ms=info.runMs||0;
+ el('shareRun').onclick=function(e){e.stopPropagation();shareRun(info)};
  el('openBoard').onclick=()=>openBoard('week');
  const claim=pendingName;
  if(!claim) return;
@@ -635,6 +640,75 @@ function showDead(){
   return;
  }
  showNameForm(claim.d,claim.runMs,claim.fresh);
+}
+const CAT_CUTOUT=new Image();
+CAT_CUTOUT.src='../assets/drooling-cat.jpg';
+function runClock(ms){
+ const sec=Math.max(0,Math.round((Number(ms)||0)/1000));
+ return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+}
+function renderShareCard(info){
+ const c=document.createElement('canvas');
+ c.width=1080;c.height=1350;
+ const ctx=c.getContext('2d');
+ ctx.fillStyle='#efe4cf';ctx.fillRect(0,0,1080,1350);
+ ctx.fillStyle='#1d1a16';ctx.fillRect(48,48,984,1254);
+ ctx.fillStyle='#f7f1e4';ctx.fillRect(72,72,936,1206);
+ ctx.fillStyle='#2b4dff';ctx.fillRect(72,72,936,14);
+ if(CAT_CUTOUT.complete&&CAT_CUTOUT.naturalWidth){
+  const maxW=560,maxH=520,iw=CAT_CUTOUT.naturalWidth,ih=CAT_CUTOUT.naturalHeight;
+  const s=Math.min(maxW/iw,maxH/ih);
+  const dw=iw*s,dh=ih*s;
+  ctx.drawImage(CAT_CUTOUT,(1080-dw)/2,110,dw,dh);
+ }
+ ctx.textAlign='center';
+ ctx.fillStyle='#1d1a16';
+ ctx.font='700 64px ui-rounded,system-ui,sans-serif';
+ ctx.fillText('GUH WORLD',540,700);
+ ctx.fillStyle='#2b4dff';
+ ctx.font='700 132px ui-rounded,system-ui,sans-serif';
+ ctx.fillText(Number(info.d||0).toLocaleString('en-US')+'m',540,850);
+ ctx.fillStyle='#1d1a16';
+ ctx.font='700 34px ui-rounded,system-ui,sans-serif';
+ ctx.fillText('SCORE',540,910);
+ const lines=[
+  (info.followers||0)+' drooling cats saved',
+  (info.roses||0)+((info.roses||0)===1?' rose collected':' roses collected'),
+  runClock(info.runMs)+' run time',
+  Number(info.d||0).toLocaleString('en-US')+'m travelled'
+ ];
+ lines.forEach(function(line,i){ctx.fillText(line,540,990+i*58)});
+ ctx.fillStyle='#c8361f';
+ ctx.font='700 32px ui-rounded,system-ui,sans-serif';
+ ctx.fillText('droolingcatmeme.com',540,1248);
+ ctx.textAlign='left';
+ return c;
+}
+function shareText(info){
+ return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses, '+runClock(info.runMs)+'. https://droolingcatmeme.com';
+}
+async function shareRun(info){
+ if(CAT_CUTOUT&&!CAT_CUTOUT.complete){
+  await new Promise(function(res){CAT_CUTOUT.onload=res;CAT_CUTOUT.onerror=res});
+ }
+ const card=renderShareCard(info);
+ const blob=await new Promise(function(res){card.toBlob(res,'image/png')});
+ const file=new File([blob],'guh-world-run.png',{type:'image/png'});
+ const text=shareText(info);
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'guh world',text:text});
+   return;
+  }
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='guh-world-run.png';
+ a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+ try{await navigator.clipboard.writeText(text)}catch(e2){}
+ const btn=el('shareRun');
+ if(btn) btn.textContent='SAVED';
 }
 function showNameForm(d,runMs,fresh){
  if(el('nameInput')) return;
