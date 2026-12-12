@@ -8,8 +8,7 @@
   const PROVIDERS = [
     { id: "publicnode", name: "PublicNode", url: "https://solana-rpc.publicnode.com" },
     { id: "pocket", name: "Pocket", url: "https://solana.api.pocket.network" },
-    { id: "crouton", name: "Crouton", url: "https://rpc.public.crouton.digital/mainnet/solana" },
-    { id: "leorpc", name: "LeoRPC", url: "https://solana.leorpc.com/?api_key=FREE" }
+    { id: "crouton", name: "Crouton", url: "https://rpc.public.crouton.digital/mainnet/solana" }
   ];
 
   const state = {
@@ -130,14 +129,14 @@
 
   function orderFor(method) {
     const pref = {
-      getSignaturesForAddress: ["publicnode", "pocket", "crouton", "leorpc"],
-      getTransaction: ["publicnode", "pocket", "crouton", "leorpc"],
-      getTokenLargestAccounts: ["crouton", "leorpc", "pocket", "publicnode"],
-      getProgramAccounts: ["crouton", "leorpc", "pocket", "publicnode"],
-      getTokenAccountsByOwner: ["crouton", "leorpc", "pocket", "publicnode"],
-      getTokenSupply: ["pocket", "crouton", "publicnode", "leorpc"]
+      getSignaturesForAddress: ["publicnode", "pocket", "crouton"],
+      getTransaction: ["publicnode", "pocket", "crouton"],
+      getTokenLargestAccounts: ["crouton", "pocket", "publicnode"],
+      getProgramAccounts: ["crouton", "pocket", "publicnode"],
+      getTokenAccountsByOwner: ["crouton", "pocket", "publicnode"],
+      getTokenSupply: ["pocket", "crouton", "publicnode"]
     };
-    const ids = pref[method] || ["pocket", "publicnode", "crouton", "leorpc"];
+    const ids = pref[method] || ["pocket", "publicnode", "crouton"];
     const list = ids.map(function (id) { return PROVIDERS.find(function (p) { return p.id === id; }); }).filter(Boolean);
     const custom = customUrl();
     if (!custom) return list;
@@ -184,7 +183,7 @@
     for (let p = 0; p < order.length; p++) {
       const provider = order[p];
       if (refused(provider, method)) continue;
-      const tries = provider.id === "crouton" ? 4 : provider.id === "leorpc" ? 2 : 1;
+      const tries = provider.id === "crouton" ? 4 : 1;
       for (let i = 0; i < tries; i++) {
         try {
           await pace(provider.id);
@@ -207,10 +206,6 @@
             break;
           }
           if (provider.id === "crouton" && softMiss(err) && i < tries - 1) continue;
-          if (provider.id === "leorpc" && /internal|32603|HTTP 5/i.test(err.message || "") && i < tries - 1) {
-            await sleep(350);
-            continue;
-          }
           if (!err.timeout && (hardRefuse(err) || softMiss(err))) {
             stick(provider, method, provider.id === "crouton" ? 45000 : 10 * 60 * 1000);
           }
