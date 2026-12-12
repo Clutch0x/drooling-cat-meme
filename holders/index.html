@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>the ledger — $drooling holders</title>
+<meta name="description" content="Live $drooling holder ledger: price, RugCheck safety, top holders, and any Solana wallet you paste. Nicknames stay in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://droolingcatmeme.com/holders/">
+<meta property="og:title" content="the ledger — $drooling holders">
+<meta property="og:description" content="Live $drooling holder ledger: price, safety, top holders, and any wallet you paste.">
+<meta property="og:image" content="https://droolingcatmeme.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="the ledger — $drooling holders">
+<meta name="twitter:description" content="Live $drooling holder ledger: price, safety, top holders, and any wallet you paste.">
+<meta name="twitter:image" content="https://droolingcatmeme.com/og-image.jpg">
+<meta name="theme-color" content="#2a2520">
+<link rel="icon" href="../assets/drooling-cat.jpg">
+<link rel="apple-touch-icon" href="../assets/drooling-cat.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Special+Elite&family=Permanent+Marker&family=Caveat:wght@700&family=Bowlby+One&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#2b4dff;--paper:#efe4cf;--ink:#1d1a16;--red:#c8361f;--card:#fbf8f1}
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:clip}
+body{font-family:'Special Elite',monospace;color:var(--ink);background:#2a2520;background-image:radial-gradient(circle at 18% 0%,rgba(255,180,90,.18),transparent 42%),radial-gradient(circle at 90% 40%,rgba(43,77,255,.14),transparent 46%)}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+.page{max-width:1180px;margin:0 auto;padding:18px 18px 48px}
+.sheet{background:var(--paper);background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:100% 30px;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 80px rgba(120,80,30,.16);padding:22px 22px 36px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:2px dashed var(--ink);padding-bottom:12px}
+.top nav{display:flex;gap:18px;flex-wrap:wrap}
+.mk{font-family:'Permanent Marker',cursive;font-size:20px;color:var(--blue);transform:rotate(-3deg);text-decoration:none}
+.top a{text-decoration:none}
+.top a[aria-current="page"]{border-bottom:2px solid var(--blue)}
+.rpc-btn{min-height:40px;padding:6px 12px;border:2px solid var(--ink);background:var(--card);cursor:pointer;font-family:'Bowlby One',sans-serif;font-weight:400;text-transform:uppercase;font-size:13px;box-shadow:3px 3px 0 var(--blue)}
+.mast{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;padding:22px 0 8px}
+h1{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:clamp(64px,9vw,108px);line-height:.84}
+.kicker{font-family:Caveat,cursive;color:var(--red);font-size:30px;line-height:1}
+.lede{max-width:640px;font-size:17px;line-height:1.45;margin-top:10px}
+.mini{width:108px;height:108px;object-fit:cover;background:var(--card);padding:8px 8px 26px;box-shadow:0 10px 20px rgba(0,0,0,.25);transform:rotate(3deg)}
+.status{min-height:1.3em;margin:8px 0 14px;font-family:Caveat,cursive;font-size:24px;color:var(--red)}
+.status.warn{color:var(--red)}
+.status.ok{color:var(--blue)}
+.section{margin-top:26px}
+.section h2{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:clamp(40px,6vw,64px);line-height:.9}
+.section h2 small{display:block;font-family:Caveat,cursive;color:var(--red);font-size:28px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:2px solid var(--ink);box-shadow:4px 5px 0 var(--blue);padding:10px 12px;min-width:0}
+.stat span{display:block;font-size:13px}
+.stat b{display:block;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:clamp(18px,2vw,26px);line-height:1.15;margin:4px 0;word-break:break-word}
+.stat p{font-size:13px;line-height:1.35}
+.note{font-size:14px;line-height:1.45;margin-top:10px}
+.note a, .quiet a{border-bottom:1px dashed var(--ink);text-decoration:none}
+.risks{margin:10px 0 0;padding-left:18px}
+.risks li{margin:4px 0;line-height:1.4}
+.search{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:8px}
+label{display:block;font-family:Caveat,cursive;font-size:26px;color:var(--red);margin-bottom:4px}
+input[type="text"],input[type="url"],input[type="search"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border:2px solid var(--ink);background:var(--card)}
+.grow{flex:1;min-width:min(100%,240px)}
+.stamp{position:relative;min-height:52px;padding:12px 18px;border:0;background:var(--blue);color:#fff;font-family:'Bowlby One',sans-serif;font-weight:400;text-transform:uppercase;font-size:16px;cursor:pointer;box-shadow:5px 6px 0 var(--ink)}
+.stamp:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn{min-height:42px;padding:8px 10px;border:2px solid var(--ink);background:var(--card);cursor:pointer;font-family:'Bowlby One',sans-serif;font-weight:400;text-transform:uppercase;font-size:12px;letter-spacing:.03em}
+.btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.55;cursor:default}
+.row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.panel{background:var(--card);border:2px solid var(--ink);box-shadow:6px 7px 0 var(--blue);padding:14px;margin-top:12px}
+.panel h3{font-family:'Permanent Marker',cursive;font-weight:400;font-size:28px;margin-bottom:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.badge{display:inline-block;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:5px 7px;border:2px solid var(--ink);background:var(--card);line-height:1.2}
+.badge.diamond{background:#d7ecff}
+.badge.whale{background:#e6dcff}
+.badge.accumulator,.badge.buying{background:#d9f5e3}
+.badge.paper,.badge.selling{background:#ffd5cc}
+.badge.flipper,.badge.mixed{background:#fff1b8}
+.badge.mover,.badge.transfer{background:#ffe3c2}
+.badge.fresh{background:#d9fff6}
+.badge.holder,.badge.holding{background:#f4efe4}
+.badge.lp{background:#f4d03f}
+.badge.unranked{background:transparent;border-style:dashed}
+.meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.addr{font-size:14px;word-break:break-all}
+.reason{font-size:15px;line-height:1.4;margin:6px 0 10px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.filters button,.dist button{min-height:40px;padding:6px 10px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:11px;text-transform:uppercase}
+.filters button.on,.dist button.on{background:var(--ink);color:var(--paper)}
+.dist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.banner{background:#fff8e8;border:2px dashed var(--ink);padding:10px 12px;line-height:1.45;margin:8px 0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:8px 6px;vertical-align:bottom}
+th button{border:0;background:transparent;padding:0;cursor:pointer;font-family:'Bowlby One',sans-serif;font-weight:400;font-size:12px;letter-spacing:.04em;text-transform:uppercase;text-align:left}
+td{padding:8px 6px;border-bottom:1px dashed rgba(0,0,0,.28);vertical-align:middle}
+tr:hover td{background:rgba(43,77,255,.05)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.who b{font-weight:400;font-family:'Bowlby One',sans-serif;font-size:13px}
+.local{font-family:Caveat,cursive;color:var(--red);font-size:20px;line-height:1}
+.legend{margin-top:8px}
+.legend summary{cursor:pointer;font-family:Caveat,cursive;font-size:26px;color:var(--red)}
+.legend ul{margin:8px 0 0;padding-left:18px}
+.legend li{margin:6px 0;line-height:1.4}
+.foot{text-align:center;margin-top:28px;font-family:Caveat,cursive;font-size:26px}
+.disclaimer{margin-top:8px;font-family:'Special Elite',monospace;font-size:12px;line-height:1.45;text-align:left}
+dialog{border:0;padding:0;color:var(--ink);max-width:calc(100vw - 24px)}
+dialog::backdrop{background:rgba(20,16,12,.72)}
+.dialog-body{width:min(520px,calc(100vw - 24px));background:var(--paper);box-shadow:8px 10px 0 var(--blue);padding:18px}
+.dialog-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dialog-top h2{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:52px;line-height:.9}
+.help{font-size:15px;line-height:1.45;margin:8px 0}
+[hidden]{display:none !important}
+@media(max-width:760px){
+ .page{padding:10px 8px 28px}
+ .sheet{padding:16px 12px 24px}
+ .mast{grid-template-columns:1fr auto;padding-top:14px}
+ .mini{width:78px;height:78px;padding-bottom:18px}
+ .stats,.meta-grid{grid-template-columns:1fr 1fr}
+ .scroll table{min-width:0}
+ .scroll thead{display:none}
+ .scroll tr{display:block;border:2px solid var(--ink);background:var(--card);margin:0 0 12px;padding:8px}
+ .scroll td{display:flex;justify-content:space-between;gap:12px;align-items:center;border:0;text-align:right;padding:5px 2px}
+ .scroll td:before{content:attr(data-label);font-family:'Bowlby One',sans-serif;font-weight:400;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left}
+ .scroll td.num{text-align:right}
+}
+@media(prefers-reduced-motion:reduce){
+ .stamp:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="page"><div class="sheet">
+  <div class="top">
+    <a class="mk" href="../">guh 🥀</a>
+    <nav>
+      <a href="../">the church</a>
+      <a href="../guh-world/">guh world</a>
+      <a href="./" aria-current="page">holders</a>
+    </nav>
+    <button type="button" class="rpc-btn" id="openRpc">rpc settings</button>
+  </div>
+
+  <header class="mast">
+    <div>
+      <p class="kicker">the books of the flock</p>
+      <h1>the ledger</h1>
+      <p class="lede">Live price, RugCheck safety, the biggest $drooling holders, and any Solana wallet you paste. Labels stay neutral. Nicknames you add never leave this browser.</p>
+    </div>
+    <img class="mini" src="../assets/drooling-cat.jpg" alt="">
+  </header>
+  <p class="status" id="statusLine" role="status">opening the books…</p>
+
+  <section class="section" id="market">
+    <div class="section-head">
+      <h2><small>from the tape</small>Market</h2>
+      <button type="button" class="btn" id="refreshMarket">refresh</button>
+    </div>
+    <div class="stats" id="marketGrid">
+      <article class="stat"><span>price</span><b>…</b></article>
+    </div>
+    <p class="note" id="marketNote"></p>
+  </section>
+
+  <section class="section" id="safety">
+    <div class="section-head">
+      <h2><small>rugcheck</small>Safety</h2>
+      <button type="button" class="btn" id="refreshSafety">refresh</button>
+    </div>
+    <div class="stats" id="safetyGrid">
+      <article class="stat"><span>score</span><b>…</b></article>
+    </div>
+    <ul class="risks" id="riskList"></ul>
+    <p class="note" id="safetyNote"></p>
+  </section>
+
+  <section class="section" id="inspect">
+    <div class="section-head">
+      <h2><small>any wallet</small>Inspect</h2>
+    </div>
+    <form class="search" id="searchForm">
+      <div class="grow">
+        <label for="walletInput">Solana address</label>
+        <input id="walletInput" type="text" autocomplete="off" spellcheck="false" placeholder="wallet or token account" enterkeyhint="search">
+      </div>
+      <button class="stamp" type="submit">inspect</button>
+    </form>
+    <div class="panel" id="inspectPanel">
+      <p class="reason" id="inspectEmpty">Paste an address, or tap a holder below.</p>
+      <div id="inspectBody" hidden></div>
+    </div>
+  </section>
+
+  <section class="section" id="watch">
+    <div class="section-head">
+      <h2><small>only on this browser</small>Watchlist</h2>
+      <div class="row-actions">
+        <button type="button" class="btn" id="shareWatch">share link</button>
+        <button type="button" class="btn" id="exportWatch">export</button>
+        <button type="button" class="btn" id="importWatch">import</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+    <form class="search" id="watchForm">
+      <div class="grow">
+        <label for="watchAddress">address</label>
+        <input id="watchAddress" type="text" autocomplete="off" spellcheck="false" placeholder="Solana address">
+      </div>
+      <div class="grow">
+        <label for="watchNick">nickname, optional</label>
+        <input id="watchNick" type="text" maxlength="32" autocomplete="off" placeholder="only you see this">
+      </div>
+      <button class="stamp" type="submit">add</button>
+    </form>
+    <p class="banner" id="importBanner" hidden></p>
+    <p class="note" id="watchNote">Saved in localStorage on this device. Nothing is uploaded.</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Wallet</th><th>Balance</th><th>% supply</th><th>Class</th><th>Recent</th><th>Last</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="watchBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="holders">
+    <div class="section-head">
+      <h2><small>excluding pools</small>Top holders</h2>
+      <button type="button" class="btn" id="refreshHolders">refresh</button>
+    </div>
+    <p class="banner" id="holderBanner">Asking the chain for holders…</p>
+    <p class="note" id="historyNote"></p>
+    <div class="dist" id="distRow"></div>
+    <div class="filters" id="filterBar">
+      <button type="button" data-filter="all" class="on">All</button>
+      <button type="button" data-filter="diamond">Diamond Hands</button>
+      <button type="button" data-filter="accumulator">Accumulator</button>
+      <button type="button" data-filter="paper">Paper Hands</button>
+      <button type="button" data-filter="flipper">Flipper</button>
+      <button type="button" data-filter="whale">OG Whale</button>
+      <button type="button" data-filter="sellers">Sellers</button>
+    </div>
+    <form class="search" id="holderSearch">
+      <div class="grow">
+        <label for="holderQuery">filter this table</label>
+        <input id="holderQuery" type="search" placeholder="address or your nickname">
+      </div>
+    </form>
+    <p class="note" id="classProgress"></p>
+    <p class="note"><button type="button" class="btn" id="resumeBtn" hidden>resume activity reads</button></p>
+    <div class="scroll" id="holderScroll">
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" data-sort="rank">Rank</button></th>
+            <th><button type="button" data-sort="owner">Wallet</button></th>
+            <th><button type="button" data-sort="amount">Balance</button></th>
+            <th><button type="button" data-sort="pct">% supply</button></th>
+            <th><button type="button" data-sort="usd">USD</button></th>
+            <th><button type="button" data-sort="class">Class</button></th>
+            <th><button type="button" data-sort="stance">Recent</button></th>
+            <th><button type="button" data-sort="held">Held</button></th>
+            <th><button type="button" data-sort="last">Last</button></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="holderBody"></tbody>
+      </table>
+    </div>
+    <h3 class="kicker" style="margin-top:18px">pools and program vaults</h3>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Owner</th><th>Balance</th><th>% supply</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="lpBody"></tbody>
+      </table>
+    </div>
+    <details class="legend">
+      <summary>how a wallet class is decided</summary>
+      <ul id="legendList"></ul>
+    </details>
+  </section>
+
+  <p class="foot">go in peace. count the drool. guh 🥀</p>
+  <p class="disclaimer">Drooling Cat ($drooling) is a community memecoin with no intrinsic value. This page only reads public market, RugCheck, and Solana data. It is not investment advice. A custom RPC URL stays in this browser and is sent only to the host you choose. Always verify the mint B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump yourself.</p>
+</div></div>
+
+<dialog id="rpcDialog" aria-labelledby="rpcTitle">
+  <form class="dialog-body" id="rpcForm">
+    <div class="dialog-top">
+      <h2 id="rpcTitle">your rpc</h2>
+      <button type="button" class="btn" id="closeRpc">close</button>
+    </div>
+    <p class="help">Public Solana RPCs often answer 403 or 429 in a browser, and many keep only a day or two of history. Paste an https endpoint (a free Helius or QuickNode URL works) to unlock a full top-50 scan and older buys. The URL is saved only in localStorage on this device.</p>
+    <label for="rpcInput">custom RPC URL</label>
+    <input id="rpcInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mainnet.helius-rpc.com/?api-key=…">
+    <div class="row-actions" style="margin-top:12px">
+      <button type="submit" class="btn blue">save</button>
+      <button type="button" class="btn" id="testRpc">test</button>
+      <button type="button" class="btn red" id="clearRpc">clear</button>
+    </div>
+    <p class="status" id="rpcMsg" role="status"></p>
+  </form>
+</dialog>
+
+<noscript><p class="page">The ledger needs JavaScript to read DexScreener, RugCheck, and Solana.</p></noscript>
+<script src="ledger.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
