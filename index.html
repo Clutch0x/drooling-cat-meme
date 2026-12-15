@@ -50,6 +50,10 @@ button,input{font:inherit;color:inherit}
 a.guhplay{background:var(--ink);color:var(--paper);box-shadow:6px 7px 0 var(--red);transform:rotate(1.4deg);text-decoration:none}
 a.guhplay:before{border-color:rgba(239,228,207,.55)}
 a.wallpaperbtn{max-width:100%;margin-top:18px}
+.wallpreview{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;margin-top:14px}
+.wallpreview div{display:flex;gap:8px;align-items:flex-end}
+.wallpreview a{display:block;line-height:0}
+.wallpreview img{display:block;height:108px;width:auto;aspect-ratio:762/1651;border:2px solid var(--ink);background:#fbf8f1}
 .guh-top{display:block;margin-top:18px;max-width:340px;background:#fbf8f1;color:inherit;text-decoration:none;border:2px solid var(--ink);box-shadow:5px 6px 0 var(--blue);padding:10px 12px 12px;transform:rotate(-1deg)}
 .guh-top[hidden]{display:none !important}
 .guh-top-k{display:block;font-family:'Bowlby One',sans-serif;font-size:12px;letter-spacing:.08em;color:var(--blue)}
@@ -166,6 +170,7 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
  .top > span:last-child{margin-left:auto;max-width:48%;text-align:right;font-size:13px;line-height:1.25}
  .top nav{display:none}
  .hero{grid-template-columns:1fr;gap:12px}
+ .wallpreview{grid-template-columns:1fr;gap:12px;margin-top:12px}
  .hero{padding-top:16px}.altar{order:-1;width:86%;margin:60px auto 40px}
  .seal{width:96px;height:96px;font-size:10px;right:-14px;bottom:-66px}.rays{inset:-20px}.halo{top:-60px;height:70px}.scrawl{display:none}
  .frak{font-size:66px}.cutout{font-size:20px}.cutout b:nth-child(4){font-size:26px}
@@ -232,6 +237,14 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     </div>
   </div>
 </header>
+
+<div class="wallpreview">
+  <div>
+    <a href="wallpapers/" aria-label="phone wallpapers, roses in orbit"><img src="wallpapers/files/vol3-1.jpg" alt="A drooling cat rides on an astronaut floating among pink roses, above the earth." width="762" height="1651"></a>
+    <a href="wallpapers/" aria-label="phone wallpapers, the night shore"><img src="wallpapers/files/vol3-2.jpg" alt="Two drooling cats sit on a blue shore under a purple night sky." width="762" height="1651"></a>
+    <a href="wallpapers/" aria-label="phone wallpapers, the little house"><img src="wallpapers/files/vol3-3.jpg" alt="A drooling cat sits in the glowing doorway of a round stone hut in an orange desert." width="762" height="1651"></a>
+  </div>
+</div>
 
 <div id="gallery">
   <div class="wallhead" id="wall">
