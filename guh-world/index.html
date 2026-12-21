@@ -186,6 +186,34 @@ html.is-playing #panel,html.is-playing .polaroid img{animation:none!important}
 #banner.hide{opacity:0;transform:translateX(-50%) translateY(-6px)}
 html.phone-play #banner{top:86px}
 
+/* Full-bleed sky: the playfield fills from the top of the phone down to the A/B dock.
+   The 480×640 world stays square; extra height is open sky above it. */
+html.phone-play,html.phone-play body,html.phone-play #gameWrap{background:var(--sky,#80c4ec)}
+html.phone-play #gameWrap{position:relative;height:var(--app-h,100dvh);min-height:0;padding:0;gap:0;justify-content:flex-start;overflow:hidden}
+html.phone-play #topbar{
+  position:absolute;top:0;left:0;right:0;z-index:8;width:100%;min-height:0;
+  padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;background:transparent;
+  pointer-events:none;align-items:flex-start
+}
+html.phone-play #topbar .brand,html.phone-play #topbar .topActions,html.phone-play #topbar button,html.phone-play #topbar .tag{pointer-events:auto}
+html.phone-play #topbar .brand b{
+  color:#141210;font-size:32px;white-space:nowrap;line-height:.92;
+  text-shadow:0 0 1px #fff,1px 0 0 #fbf8f1,-1px 0 0 #fbf8f1,0 1px 0 #fbf8f1,0 -1px 0 #fbf8f1,1px 1px 0 #fbf8f1,-1px -1px 0 #fbf8f1,1px -1px 0 #fbf8f1,-1px 1px 0 #fbf8f1,2px 0 0 #fbf8f1,-2px 0 0 #fbf8f1,0 2px 0 #fbf8f1,0 -2px 0 #fbf8f1
+}
+html.phone-play #helpPop{position:absolute;top:var(--chrome,72px);left:8px;right:8px;z-index:9;width:auto;margin:0}
+html.phone-play #stage{
+  position:relative;flex:1 1 auto;width:100%;max-width:100%;min-height:0;height:auto;margin:0;
+  display:flex;flex-direction:column;align-items:stretch;background:transparent;overflow:hidden
+}
+html.phone-play #stage canvas{
+  position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--deck,118px));max-width:none;flex:none
+}
+html.phone-play #controls{position:relative;left:auto;right:auto;bottom:auto;width:100%;margin-top:auto;z-index:6;flex:0 0 auto}
+html.phone-play #overlay{top:0;bottom:var(--deck,118px);height:auto}
+html.phone-play #hud{top:calc(var(--chrome,76px) + 12px);padding:0 11px}
+html.phone-play #power{top:calc(var(--chrome,76px) + 96px)}
+html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
+
 </style>
 </head>
 <body>
@@ -1486,13 +1514,24 @@ function skyState(){
   sun:mixHex(index===3?'#e8e8ff':'#ffe6b1', next===3?'#e8e8ff':'#ffe6b1', t)
  };
 }
+let viewPad=0, viewX=0;
 function background(){
  const sky=skyState();
+ if(background.sky!==sky.sky){background.sky=sky.sky;document.documentElement.style.setProperty('--sky', sky.sky)}
  g.imageSmoothingEnabled=false;
- g.fillStyle=sky.sky;rect(0,0,W,H);
- g.fillStyle=sky.band;rect(0,530,W,110);
- g.fillStyle=sky.sun;g.beginPath();g.arc(402,120,30,0,Math.PI*2);g.fill();
+ g.fillStyle=sky.sky;rect(-viewX-4,-viewPad-4,W+viewX+8,H+viewPad+8);
+ const sunY=viewPad>30?Math.max(-viewPad+42, Math.round(-viewPad*0.4)):120;
+ g.fillStyle=sky.sun;g.beginPath();g.arc(402,sunY,30,0,Math.PI*2);g.fill();
  const clouds=getCloudSprites();
+ if(viewPad>16){
+  const span=Math.max(28, viewPad-24);
+  for(let i=0;i<7;i++){
+   const x=((i*163-cam*.12)%1600+1600)%1600-160;
+   const y=-viewPad+14+(i*53)%span;
+   const cloud=clouds[(i+2)%clouds.length];
+   g.drawImage(cloud, Math.round(x), Math.round(y));
+  }
+ }
  for(let i=0;i<11;i++){
   const x=((i*153-cam*.16)%1700+1700)%1700-180, y=90+(i*61)%290;
   const cloud=clouds[i%clouds.length];
@@ -1542,6 +1581,7 @@ function draw(){
  const oy=shake>0.4?(Math.random()*shake-shake/2):0;
  g.save();
  if(ox||oy) g.translate(Math.round(ox),Math.round(oy));
+ g.translate(viewX*0.5, viewPad);
  background();
  if(!p){g.restore();return}
  g.save();g.translate(-Math.round(cam),0);
@@ -1684,14 +1724,17 @@ function syncCanvasRes(){
  const dpr=Math.min(3,window.devicePixelRatio||1);
  const cssW=Math.max(1,Math.round(box.width||canvasEl.clientWidth||W));
  const cssH=Math.max(1,Math.round(box.height||canvasEl.clientHeight||H));
- const bw=Math.max(W,Math.round(cssW*dpr));
- const bh=Math.max(H,Math.round(cssH*dpr));
+ const bw=Math.max(1,Math.round(cssW*dpr));
+ const bh=Math.max(1,Math.round(cssH*dpr));
  if(canvasEl.width!==bw||canvasEl.height!==bh){
   canvasEl.width=bw;
   canvasEl.height=bh;
   g=canvasEl.getContext('2d');
  }
- g.setTransform(bw/W,0,0,bh/H,0,0);
+ const scale=Math.min(bw/W, bh/H);
+ viewPad=Math.max(0, bh/scale-H);
+ viewX=Math.max(0, bw/scale-W);
+ g.setTransform(scale,0,0,scale,0,0);
  g.imageSmoothingEnabled=false;
 }
 function fitPlayfield(){
@@ -1701,26 +1744,17 @@ function fitPlayfield(){
  const phone=phoneQuery.matches;
  document.documentElement.classList.toggle('phone-play',phone);
  const canvasEl=el('game'),stage=el('stage'),controls=el('controls');
+ const deck=controls?controls.offsetHeight||118:118;
+ document.documentElement.style.setProperty('--deck',deck+'px');
+ const chrome=el('topbar')?el('topbar').offsetHeight:72;
+ document.documentElement.style.setProperty('--chrome',chrome+'px');
  if(!phone||!canvasEl||!stage||!controls){
   if(canvasEl){canvasEl.style.width='';canvasEl.style.height=''}
   syncCanvasRes();
   return;
  }
- const deck=controls.offsetHeight||118;
- document.documentElement.style.setProperty('--deck',deck+'px');
- const wrap=el('gameWrap');
- const cs=getComputedStyle(wrap);
- const pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
- const help=el('helpPop');
- const helpH=help&&!help.hidden?help.offsetHeight:0;
- const top=el('topbar')?el('topbar').offsetHeight:0;
- const room=Math.max(120,wrap.clientHeight-pad-top-helpH-deck);
- const maxW=wrap.clientWidth||window.innerWidth;
- let h=room,w=h*0.75;
- if(w>maxW){w=maxW;h=w/0.75}
- w=Math.floor(w);h=Math.floor(h);
- if(canvasEl.style.width!==w+'px')canvasEl.style.width=w+'px';
- if(canvasEl.style.height!==h+'px')canvasEl.style.height=h+'px';
+ canvasEl.style.width='';
+ canvasEl.style.height='';
  syncCanvasRes();
 }
 phoneQuery.addEventListener&&phoneQuery.addEventListener('change',fitPlayfield);
