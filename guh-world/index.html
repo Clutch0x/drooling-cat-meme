@@ -1474,20 +1474,6 @@ function getCloudSprites(){
  });
  return cloudSprites;
 }
-function getBuildingSprite(si,i){
- const h=45+(i*23)%85, key=si+'/'+h;
- if(buildingSprites[key]) return buildingSprites[key];
- const c=document.createElement('canvas');
- c.width=85; c.height=h;
- const cg=c.getContext('2d');
- cg.fillStyle=skies[si][2];
- cg.fillRect(0,0,85,h);
- cg.fillStyle='#d9e4e9';
- for(let k=0;k<3;k++) cg.fillRect(12+k*22,10,9,12);
- const sprite={c:c,h:h};
- buildingSprites[key]=sprite;
- return sprite;
-}
 function hexToRgb(h){
  const n=parseInt(h.slice(1),16);
  return [(n>>16)&255,(n>>8)&255,n&255];
@@ -1496,6 +1482,114 @@ function mixHex(a,b,t){
  const A=hexToRgb(a),B=hexToRgb(b);
  const r=Math.round(A[0]+(B[0]-A[0])*t),gch=Math.round(A[1]+(B[1]-A[1])*t),bl=Math.round(A[2]+(B[2]-A[2])*t);
  return '#'+((1<<24)+(r<<16)+(gch<<8)+bl).toString(16).slice(1);
+}
+// Distant skyline: varied widths/heights, grounded to the playfield floor.
+const SKYLINE=[
+ {w:62,h:112,roof:'flat'},
+ {w:90,h:138,roof:'step'},
+ {w:54,h:164,roof:'antenna'},
+ {w:78,h:98,roof:'flat'},
+ {w:104,h:126,roof:'ledge'},
+ {w:58,h:172,roof:'tower'},
+ {w:84,h:118,roof:'step'},
+ {w:70,h:150,roof:'flat'},
+ {w:96,h:90,roof:'ledge'},
+ {w:56,h:184,roof:'antenna'},
+ {w:82,h:124,roof:'pent'},
+ {w:108,h:106,roof:'flat'},
+ {w:66,h:144,roof:'step'},
+ {w:74,h:158,roof:'tower'}
+];
+let skylineSpan=0;
+for(let i=0;i<SKYLINE.length;i++) skylineSpan+=SKYLINE[i].w;
+function buildingPalette(si){
+ const sky=skies[si][0], band=skies[si][1], build=skies[si][2];
+ return {
+  face:build,
+  shade:mixHex(build,'#1a2433',si===3?.34:.26),
+  lip:mixHex(build,band,.22),
+  win:mixHex(band,si===3?'#d5def0':'#f4f8fc',si===3?.28:.58),
+  dim:mixHex(build,band,.42),
+  lit:si===3?'#e6d7a4':mixHex(band,'#ffffff',.72)
+ };
+}
+function getBuildingSprite(si,i){
+ const spec=SKYLINE[i], key=si+'/'+i;
+ if(buildingSprites[key]) return buildingSprites[key];
+ const pal=buildingPalette(si);
+ const cap=spec.roof==='antenna'||spec.roof==='tower'?18:spec.roof==='pent'?10:spec.roof==='step'?12:0;
+ const c=document.createElement('canvas');
+ c.width=spec.w; c.height=spec.h+cap+2;
+ const cg=c.getContext('2d');
+ const top=cap, w=spec.w, body=spec.h+2;
+ cg.fillStyle=pal.face;
+ if(spec.roof==='step'){
+  cg.fillRect(0,top+12,w,body-12);
+  cg.fillRect(10,top,w-20,13);
+ }else if(spec.roof==='pent'){
+  cg.fillRect(0,top+10,w,body-10);
+  cg.fillRect(Math.round(w*.28),top,Math.round(w*.44),11);
+ }else{
+  cg.fillRect(0,top,w,body);
+ }
+ cg.fillStyle=pal.shade;
+ cg.fillRect(w-7,top+(spec.roof==='step'?12:spec.roof==='pent'?10:0),7,body);
+ if(spec.roof==='step') cg.fillRect(w-17,top,7,13);
+ if(spec.roof==='ledge'){
+  cg.fillStyle=pal.lip;
+  cg.fillRect(0,top+9,w,3);
+  cg.fillStyle=pal.shade;
+  cg.fillRect(0,top+12,w,2);
+ }
+ if(spec.roof==='antenna'){
+  const ax=Math.round(w/2);
+  cg.fillStyle=pal.shade;
+  cg.fillRect(ax,2,2,cap);
+  cg.fillRect(ax-3,2,8,2);
+ }
+ if(spec.roof==='tower'){
+  const cx=Math.round(w/2);
+  cg.fillStyle=pal.shade;
+  cg.fillRect(cx-5,cap-7,2,8);
+  cg.fillRect(cx+3,cap-7,2,8);
+  cg.fillStyle=pal.face;
+  cg.fillRect(cx-8,2,16,10);
+  cg.fillStyle=pal.shade;
+  cg.fillRect(cx+5,2,3,10);
+  cg.fillStyle=pal.lip;
+  cg.fillRect(cx-8,2,16,2);
+ }
+ const winTop=top+(spec.roof==='step'||spec.roof==='pent'?24:18);
+ const cols=Math.max(1,Math.min(4,Math.floor((w-24)/16)));
+ const rows=Math.max(2,Math.min(4,Math.floor((spec.h-70)/20)));
+ const gridW=cols*6+(cols-1)*10;
+ const x0=Math.round((w-8-gridW)/2);
+ for(let r=0;r<rows;r++){
+  for(let k=0;k<cols;k++){
+   const lit=((i+r*2+k)%6===0);
+   cg.fillStyle=lit?pal.lit:(r===rows-1?pal.dim:pal.win);
+   cg.fillRect(x0+k*16,winTop+r*18,6,8);
+  }
+ }
+ const sprite={c:c};
+ buildingSprites[key]=sprite;
+ return sprite;
+}
+function drawSkyline(si){
+ let x=-((cam*.32)%skylineSpan);
+ if(x>0) x-=skylineSpan;
+ const right=W+viewX+24;
+ while(x<right){
+  for(let i=0;i<SKYLINE.length;i++){
+   const spec=SKYLINE[i];
+   if(x+spec.w>-viewX-24){
+    const bld=getBuildingSprite(si,i);
+    g.drawImage(bld.c,Math.round(x),H-bld.c.height);
+   }
+   x+=spec.w;
+   if(x>=right) break;
+  }
+ }
 }
 function skyState(){
  const d=p?p.distance:0;
@@ -1537,17 +1631,13 @@ function background(){
   const cloud=clouds[i%clouds.length];
   g.drawImage(cloud, Math.round(x), Math.round(y+17-cloud.height));
  }
- for(let i=0;i<12;i++){
-  const x=((i*155-cam*.32)%2000+2000)%2000-170,h=45+(i*23)%85;
-  if(sky.t<=0.001){
-   const bld=getBuildingSprite(sky.index,i);
-   g.drawImage(bld.c, Math.round(x), Math.round(530-bld.h));
-  }else{
-   g.fillStyle=sky.build;rect(x,530-h,85,h);g.fillStyle='#d9e4e9';
-   for(let k=0;k<3;k++)rect(x+12+k*22,540-h,9,12);
-  }
+ drawSkyline(sky.index);
+ if(sky.t>0.001){
+  g.save();
+  g.globalAlpha=sky.t;
+  drawSkyline(sky.next);
+  g.restore();
  }
- g.fillStyle='#253550';rect(0,592,W,48);
 }
 function drawFx(){
  g.save();
