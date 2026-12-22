@@ -1431,7 +1431,7 @@ function bakeCat(scale,pose,ghost,air){
  if(ghost) cg.globalAlpha=.72;
  paintCat(pose?9:0, air||0);
  g=prev;
- const sprite=outlineSprite(c,ox,oy);
+ const sprite={c:c,ox:ox,oy:oy};
  catBake[key]=sprite;
  return sprite;
 }
