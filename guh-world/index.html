@@ -8,15 +8,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Special+Elite&family=Permanent+Marker&family=Caveat:wght@700&family=Bowlby+One&display=swap" rel="stylesheet">
 <title>GUH WORLD — UNEMPLOYMENT</title>
-<meta name="description" content="run from responsibility. rescue the cats. never clock in.">
+<meta name="description" content="a fried cat with zero thoughts.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://droolingcatmeme.com/guh-world/">
 <meta property="og:title" content="GUH WORLD — UNEMPLOYMENT">
-<meta property="og:description" content="run from responsibility. rescue the cats. never clock in.">
+<meta property="og:description" content="a fried cat with zero thoughts.">
 <meta property="og:image" content="https://droolingcatmeme.com/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GUH WORLD — UNEMPLOYMENT">
-<meta name="twitter:description" content="run from responsibility. rescue the cats. never clock in.">
+<meta name="twitter:description" content="a fried cat with zero thoughts.">
 <meta name="twitter:image" content="https://droolingcatmeme.com/og-image.jpg">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080c13;color:#f4f8ff;font-family:ui-rounded,system-ui,-apple-system,Arial,sans-serif;touch-action:manipulation;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -230,7 +230,7 @@ html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
   <div id="power" aria-label="Dash status"><span class="dropletMark"></span><span id="powerLabel">DASH</span><span class="powerTrack"><span id="powerFill"></span></span></div>
   <div id="banner" hidden></div>
   
-  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">jump</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">dash</span></button></div><div id="overlay"><section id="panel"><h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">run from responsibility. rescue the cats. never clock in.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small></section></div>
+  <div id="controls"><button class="control" id="jump" type="button" aria-label="Jump"><span class="controlLetter">A</span><span class="controlText">jump</span></button><button class="control" id="dash" type="button" aria-label="Dash"><span class="controlLetter">B</span><span class="controlText">dash</span></button></div><div id="overlay"><section id="panel"><h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">a fried cat with zero thoughts.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small></section></div>
  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -708,7 +708,7 @@ function showMenu(){
  state='menu';setPlaying(false);
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
- el('panel').innerHTML='<h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">run from responsibility. rescue the cats. never clock in.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small>';
+ el('panel').innerHTML='<h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">a fried cat with zero thoughts.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small>';
  el('start').onclick=start;
  el('openBoard').onclick=()=>openBoard('week');
 }
@@ -718,7 +718,7 @@ function showDead(){
  el('panel').classList.remove('ranks');
  el('overlay').style.display='flex';
  const miles=Number(info.d||0).toLocaleString('en-US');
- el('panel').innerHTML='<p class="aside">you got employed.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="shareRun" type="button">share run</button></div>';
+ el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="shareRun" type="button">share run</button></div>';
  el('again').onclick=start;
  el('shareRun').dataset.d=info.d;
  el('shareRun').dataset.cats=info.followers||0;
@@ -782,7 +782,7 @@ async function renderShareCard(info){
  ctx.font='400 92px UnifrakturMaguntia,serif';
  ctx.fillText('Church of the Drool',540,270);
  ctx.fillStyle=red;ctx.font='700 52px Caveat,cursive';
- ctx.fillText('you got employed',540,330);
+ ctx.fillText('ran out of drool',540,330);
  ctx.save();ctx.translate(540,620);ctx.rotate(0.045);
  ctx.fillStyle=cream;ctx.fillRect(-280,-250,560,520);
  if(CAT_CUTOUT.complete&&CAT_CUTOUT.naturalWidth){
