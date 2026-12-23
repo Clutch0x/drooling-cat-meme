@@ -255,6 +255,8 @@ html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
 #panel.dead .compActs{margin-top:2px}
 #panel.dead .compActs button{min-height:36px}
 #panel.dead .nameErr{margin:2px 0 0;min-height:1.15em;font-size:16px}
+#panel p.compAuto,.compAuto{margin:2px 0 0;font-size:12px;line-height:1.35;color:#1d1a16;text-align:left;font-family:'Special Elite',monospace;letter-spacing:0;font-weight:400}
+#panel.dead .compAuto{font-size:10px;line-height:1.25}
 #panel p.postNote,.postNote{
   margin:8px 0 0;font-size:12px;line-height:1.35;color:#1d1a16;text-align:left;
   font-family:'Special Elite',monospace;letter-spacing:0;font-weight:400
@@ -648,6 +650,59 @@ function storedHandle(){
 function storedWallet(){
  try{return localStorage.getItem('guh_comp_wallet')||''}catch(e){return ''}
 }
+function compBestKey(){return 'guh_comp_best_'+GUH_COMP.seasonId}
+function compSentKey(){return 'guh_comp_sent_'+GUH_COMP.seasonId}
+function loadCompBest(){
+ try{
+  const raw=localStorage.getItem(compBestKey());
+  if(!raw) return null;
+  const row=JSON.parse(raw);
+  const d=Number(row&&(row.d!=null?row.d:row.distance))||0;
+  const runMs=Number(row&&row.runMs)||0;
+  const cats=Number(row&&row.cats)||0;
+  const roses=Number(row&&row.roses)||0;
+  if(!(d>0)) return null;
+  return {d:d,runMs:runMs,cats:cats,roses:roses};
+ }catch(e){return null}
+}
+function loadCompSent(){
+ try{return Number(localStorage.getItem(compSentKey()))||0}catch(e){return 0}
+}
+function saveCompSent(d){
+ try{localStorage.setItem(compSentKey(),String(d))}catch(e){}
+}
+function compRunFromInfo(info){
+ return {
+  d:Number(info&&info.d)||0,
+  runMs:Number(info&&info.runMs)||0,
+  cats:Number(info&&(info.followers!=null?info.followers:info.cats))||0,
+  roses:Number(info&&info.roses)||0
+ };
+}
+function rememberCompBest(info){
+ if(compPhase().phase!=='during') return loadCompBest();
+ const run=compRunFromInfo(info);
+ if(!(run.d>0)||!physicsOk(run.d,run.runMs,run.cats,run.roses)) return loadCompBest();
+ const prev=loadCompBest();
+ if(prev&&run.d<=prev.d) return prev;
+ try{localStorage.setItem(compBestKey(),JSON.stringify(run))}catch(e){}
+ return run;
+}
+function pickCompRun(info){
+ const current=compRunFromInfo(info);
+ const stored=loadCompBest();
+ const currentOk=current.d>0&&physicsOk(current.d,current.runMs,current.cats,current.roses);
+ const storedOk=!!(stored&&stored.d>0&&physicsOk(stored.d,stored.runMs,stored.cats,stored.roses));
+ if(storedOk&&(!currentOk||stored.d>current.d)) return stored;
+ if(currentOk) return current;
+ if(storedOk) return stored;
+ return current;
+}
+function needsCompSubmit(run){
+ if(!(run&&run.d>0)) return false;
+ const sent=loadCompSent();
+ return sent<=0||run.d>sent;
+}
 function cleanHandle(raw){
  const name=String(raw||'').trim().replace(/^@+/,'');
  return cleanName(name);
@@ -686,6 +741,56 @@ async function checkHolder(wallet){
   }catch(e){}
  }
  return {ok:false,verified:false,balance:null};
+}
+let holderMemo={wallet:'',at:0,result:null};
+const HOLDER_TTL=10*60*1000;
+async function checkHolderCached(wallet){
+ if(!wallet) return {ok:true,verified:false,balance:0};
+ const now=Date.now();
+ if(holderMemo.wallet===wallet&&holderMemo.result&&holderMemo.result.ok&&(now-holderMemo.at)<HOLDER_TTL){
+  return holderMemo.result;
+ }
+ const result=await checkHolder(wallet);
+ if(result&&result.ok) holderMemo={wallet:wallet,at:now,result:result};
+ return result;
+}
+function showCompAutoNote(text){
+ const note=el('compAutoNote');
+ if(!note) return;
+ note.textContent=text||'';
+ note.hidden=!text;
+ if(text) revealInCard(note);
+}
+let compAutoBusy=false;
+async function autoSaveComp(info){
+ if(compPhase().phase!=='during') return;
+ const handle=cleanHandle(storedHandle());
+ if(!handle.ok) return;
+ const run=pickCompRun(info);
+ if(!needsCompSubmit(run)||!physicsOk(run.d,run.runMs,run.cats,run.roses)) return;
+ if(compAutoBusy) return;
+ compAutoBusy=true;
+ try{
+  const wal=cleanWallet(storedWallet());
+  const wallet=wal.ok?wal.wallet:'';
+  let holder={ok:true,verified:false,balance:null};
+  if(wallet) holder=await checkHolderCached(wallet);
+  const submitted=await submitCompScore({
+   handle:handle.name,
+   wallet:wallet||null,
+   distance:run.d,
+   cats:run.cats,
+   roses:run.roses,
+   runMs:run.runMs,
+   holderVerified:!!holder.verified,
+   holderBalance:holder.balance
+  });
+  if(submitted&&submitted.ok){
+   if(run.d>loadCompSent()) saveCompSent(run.d);
+   showCompAutoNote(holder.verified?('auto-saved '+run.d+'m. 💧 holder badge on.'):('auto-saved '+run.d+'m to the comp board.'));
+  }
+ }catch(e){}
+ compAutoBusy=false;
 }
 function countWord(n,one,many){
  const v=Number(n)||0;
@@ -912,6 +1017,7 @@ function finishDeath(){
  bestCats=Math.max(bestCats,p.followers);
  save('guh_unemployment_v2_cats',bestCats);
  lastDead={d,followers:p.followers,roses:p.roses||0,best,bestCats,runMs};
+ rememberCompBest(lastDead);
  const unclaimed=best>0&&best>claimedBest();
  pendingName=unclaimed?{d:best,runMs:claimMs(best,fresh?runMs:0),fresh}:null;
  showDead();
@@ -944,6 +1050,7 @@ function showDead(){
  el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="deadBoard" type="button">leaderboard</button></div>';
  el('again').onclick=function(e){e.stopPropagation();start()};
  el('deadBoard').onclick=function(e){e.stopPropagation();openBoard(compPhase().phase==='during'?'comp':'week')};
+ rememberCompBest(info);
  const claim=pendingName;
  if(playerName()&&claim){
   submitScore(claim.d,claim.runMs,playerName()).then(res=>{
@@ -954,6 +1061,7 @@ function showDead(){
   });
  }
  showCompForm(info, claim);
+ autoSaveComp(info);
 }
 const CAT_CUTOUT=new Image();
 CAT_CUTOUT.src='../assets/drooling-cat.jpg';
@@ -1070,6 +1178,10 @@ function showCompForm(info, claim){
  hint.textContent='wallet is optional to play, required for prizes. hold 100,000 $DROOLING to earn the 💧 badge.';
  const err=document.createElement('div');
  err.className='nameErr';
+ const autoNote=document.createElement('p');
+ autoNote.className='compAuto';
+ autoNote.id='compAutoNote';
+ autoNote.hidden=true;
  const acts=document.createElement('div');
  acts.className='compActs';
  const saveBtn=document.createElement('button');
@@ -1117,7 +1229,9 @@ function showCompForm(info, claim){
   const runMs=Number((claim&&claim.runMs)||info.runMs||0);
   const cats=Number(info.followers||0);
   const roses=Number(info.roses||0);
-  if(d>0&&!physicsOk(d,runMs,cats,roses)){
+  rememberCompBest(info);
+  const compRun=pickCompRun(info);
+  if(d>0&&!physicsOk(d,runMs,cats,roses)&&!(compRun.d>0&&physicsOk(compRun.d,compRun.runMs,compRun.cats,compRun.roses))){
    err.textContent='that run did not count. score card downloaded.';
    finishSaveBtn();
    return;
@@ -1126,7 +1240,7 @@ function showCompForm(info, claim){
   try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
   if(wal.wallet){try{localStorage.setItem('guh_comp_wallet',wal.wallet)}catch(e){}}
   else {try{localStorage.removeItem('guh_comp_wallet')}catch(e){}}
-  if(d>0){
+  if(d>0&&physicsOk(d,runMs,cats,roses)){
    const weekly=await submitScore(d,runMs,check.name);
    if(weekly&&weekly.ok){
     try{localStorage.setItem('guh_score_sent',String(d))}catch(e){}
@@ -1144,19 +1258,25 @@ function showCompForm(info, claim){
    finishSaveBtn();
    return;
   }
+  if(!(compRun.d>0)||!physicsOk(compRun.d,compRun.runMs,compRun.cats,compRun.roses)){
+   err.textContent='that run did not count. score card downloaded.';
+   finishSaveBtn();
+   return;
+  }
   let holder={ok:true,verified:false,balance:null};
-  if(wal.wallet) holder=await checkHolder(wal.wallet);
+  if(wal.wallet) holder=await checkHolderCached(wal.wallet);
   const submitted=await submitCompScore({
    handle:check.name,
    wallet:wal.wallet||null,
-   distance:d,
-   cats:cats,
-   roses:roses,
-   runMs:runMs,
+   distance:compRun.d,
+   cats:compRun.cats,
+   roses:compRun.roses,
+   runMs:compRun.runMs,
    holderVerified:!!holder.verified,
    holderBalance:holder.balance
   });
   if(submitted&&submitted.ok){
+   if(compRun.d>loadCompSent()) saveCompSent(compRun.d);
    err.textContent=holder.verified?'saved. 💧 holder badge on + score card downloaded.':'saved to the comp board + score card downloaded.';
   }else{
    const why={not_started:'the Guh World Run has not started',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
@@ -1169,7 +1289,7 @@ function showCompForm(info, claim){
  handle.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveComp()}});
  wallet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveComp()}});
  acts.append(saveBtn,postBtn);
- box.append(handleLabel,handle,walletLabel,wallet,hint,acts,err);
+ box.append(handleLabel,handle,walletLabel,wallet,hint,acts,err,autoNote);
  el('panel').appendChild(box);
 }
 async function submitScore(distance,runMs,name){
