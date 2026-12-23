@@ -10,8 +10,8 @@
 --
 -- Window (keep in sync with the GUH_COMP config in index.html, guh-world/index.html,
 -- and review/index.html):
---   start  2026-12-24 12:00 PM PT  = 2026-12-24T20:00:00Z
---   end    2026-12-31 12:00 PM PT  = 2026-12-31T20:00:00Z
+--   start  2026-12-23 12:00 AM PT  = 2026-12-23T08:00:00Z
+--   end    2026-12-30 12:00 AM PT  = 2026-12-30T08:00:00Z
 --
 -- Speed cap matches submit_guh_score: 80 m/s plus 15 m of clock slack, max 100000 m.
 
@@ -92,8 +92,8 @@ create policy guh_comp_entries_anon_insert
   to anon, authenticated
   with check (
     season_id = 'xmas-2026'
-    and created_at >= timestamptz '2026-12-24T20:00:00Z'
-    and created_at <= timestamptz '2026-12-31T20:00:00Z'
+    and created_at >= timestamptz '2026-12-23T08:00:00Z'
+    and created_at <= timestamptz '2026-12-30T08:00:00Z'
     and removed = false
     and x_handle ~ '^[A-Za-z0-9_]{1,15}$'
     and (wallet_address is null or wallet_address ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$')
@@ -158,8 +158,8 @@ with windowed as (
   from public.guh_comp_entries e
   where e.season_id = 'xmas-2026'
     and e.removed = false
-    and e.created_at >= timestamptz '2026-12-24T20:00:00Z'
-    and e.created_at <= timestamptz '2026-12-31T20:00:00Z'
+    and e.created_at >= timestamptz '2026-12-23T08:00:00Z'
+    and e.created_at <= timestamptz '2026-12-30T08:00:00Z'
 ),
 best_handle as (
   select distinct on (lower(w.x_handle))
@@ -234,10 +234,10 @@ declare
   bal numeric := holder_balance;
   new_id uuid;
 begin
-  if now() < timestamptz '2026-12-24T20:00:00Z' then
+  if now() < timestamptz '2026-12-23T08:00:00Z' then
     return jsonb_build_object('ok', false, 'error', 'not_started');
   end if;
-  if now() > timestamptz '2026-12-31T20:00:00Z' then
+  if now() > timestamptz '2026-12-30T08:00:00Z' then
     return jsonb_build_object('ok', false, 'error', 'ended');
   end if;
   if pid is null or meters is null or ms is null
