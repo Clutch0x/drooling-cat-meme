@@ -74,6 +74,8 @@ a.wallpaperbtn{max-width:100%;margin-top:18px}
 .guh-comp-board{list-style:none;margin:0 0 12px;padding:0}
 .guh-comp-board li{display:flex;gap:8px;align-items:baseline;font-size:14px;padding:4px 0;border-bottom:1px dashed rgba(0,0,0,.2)}
 .guh-comp-board li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guh-comp-board a.xHandle{color:inherit;text-decoration:none}
+.guh-comp-board a.xHandle:hover,.guh-comp-board a.xHandle:focus-visible{text-decoration:underline;text-underline-offset:2px}
 .guh-comp-board li b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
 .guh-comp-board .prize{font-family:Caveat,cursive;font-size:18px;color:var(--red);flex:none}
 .guh-comp-empty{font-family:Caveat,cursive;font-size:24px;color:var(--red);margin:0 0 12px}
@@ -965,7 +967,21 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
       data.forEach((row, i) => {
         const li = document.createElement('li');
         const name = document.createElement('span');
-        name.textContent = (i + 1) + '. ' + handleLabel(row.x_handle) + (row.holder_verified ? ' 💧' : '');
+        name.append((i + 1) + '. ');
+        const handle = String(row.x_handle || '').replace(/^@+/, '').trim();
+        const label = handleLabel(row.x_handle);
+        if(/^[A-Za-z0-9_]{1,15}$/.test(handle)){
+          const link = document.createElement('a');
+          link.className = 'xHandle';
+          link.href = 'https://x.com/' + encodeURIComponent(handle);
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = label;
+          name.appendChild(link);
+        }else{
+          name.append(label);
+        }
+        if(row.holder_verified) name.append(' 💧');
         const prize = document.createElement('span');
         prize.className = 'prize';
         prize.textContent = prizeLabel(i) ? prizeLabel(i) : '';

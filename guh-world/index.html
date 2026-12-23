@@ -7,15 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Special+Elite&family=Permanent+Marker&family=Caveat:wght@700&family=Bowlby+One&display=swap" rel="stylesheet">
-<title>GUH WORLD — UNEMPLOYMENT</title>
+<title>GUH WORLD</title>
 <meta name="description" content="a fried cat with zero thoughts.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://droolingcatmeme.com/guh-world/">
-<meta property="og:title" content="GUH WORLD — UNEMPLOYMENT">
+<meta property="og:title" content="GUH WORLD">
 <meta property="og:description" content="a fried cat with zero thoughts.">
 <meta property="og:image" content="https://droolingcatmeme.com/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="GUH WORLD — UNEMPLOYMENT">
+<meta name="twitter:title" content="GUH WORLD">
 <meta name="twitter:description" content="a fried cat with zero thoughts.">
 <meta name="twitter:image" content="https://droolingcatmeme.com/og-image.jpg">
 <style>
@@ -183,6 +183,8 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 #postOnX{background:#fbf8f1;color:#1d1a16;box-shadow:4px 5px 0 #1d1a16}
 .lbRow .drop{margin-left:4px}
 .lbRow{color:#1d1a16;font-family:'Special Elite',monospace;font-weight:400}
+.lbRow a.xHandle{color:inherit;text-decoration:none;font:inherit}
+.lbRow a.xHandle:hover,.lbRow a.xHandle:focus-visible{text-decoration:underline;text-underline-offset:2px}
 .lbRow i{color:#2b4dff}
 .lbRow b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff}
 .lbRow.me{background:rgba(43,77,255,.12)}
@@ -226,6 +228,41 @@ html.phone-play #overlay{top:0;bottom:var(--deck,118px);height:auto}
 html.phone-play #hud{top:calc(var(--chrome,76px) + 12px);padding:0 11px}
 html.phone-play #power{top:calc(var(--chrome,76px) + 96px)}
 html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
+
+/* Game-over card: keep every line and button inside the cream border. */
+#overlay{
+  display:flex;flex-direction:column;align-items:safe center;justify-content:safe center;
+  overflow:hidden;padding:10px 12px 16px;box-sizing:border-box
+}
+#panel{
+  max-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;margin:auto;flex:0 1 auto;padding-bottom:16px
+}
+#panel.dead{padding:8px 12px 16px}
+#panel.dead .aside{font-size:24px;line-height:1.15;margin:0}
+#panel.dead h1{font-size:clamp(36px,10vw,52px);margin:0 0 2px}
+#panel.dead .endStats{margin:4px 0 6px}
+#panel.dead .endStats li{padding:1px 0;font-size:13px}
+#panel.dead .endActs button{min-height:40px;padding:8px 10px}
+#panel.dead .compForm{gap:3px;margin-top:6px}
+#panel.dead .compForm label{font-size:16px;line-height:1.1}
+#panel.dead .compForm input{min-height:36px;padding:6px 10px}
+#panel.dead .compHint{font-size:11px;line-height:1.3}
+#panel.dead .compActs{margin-top:2px}
+#panel.dead .compActs button{min-height:40px}
+#panel.dead .nameErr{margin:2px 0 0}
+#panel p.postNote,.postNote{
+  margin:8px 0 0;font-size:12px;line-height:1.35;color:#1d1a16;text-align:left;
+  font-family:'Special Elite',monospace;letter-spacing:0;font-weight:400
+}
+html.phone-play #overlay{padding-top:calc(var(--chrome,72px) + 8px);padding-bottom:12px}
+@media(max-height:740px){
+  #overlay{padding:8px 10px 12px}
+  html.phone-play #overlay{padding-top:calc(var(--chrome,72px) + 6px);padding-bottom:10px}
+  #panel.dead{padding:8px 10px 14px}
+  #panel.dead h1{font-size:36px}
+  #panel.dead .aside{font-size:22px}
+}
 
 </style>
 </head>
@@ -642,10 +679,50 @@ async function checkHolder(wallet){
  }
  return {ok:false,verified:false,balance:null};
 }
-function postOnX(info){
- const text='I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses. https://droolingcatmeme.com/guh-world/';
+function postText(info){
+ return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses. https://droolingcatmeme.com/guh-world/';
+}
+async function scoreCardBlob(info){
+ if(CAT_CUTOUT&&!CAT_CUTOUT.complete){
+  await new Promise(function(res){CAT_CUTOUT.onload=res;CAT_CUTOUT.onerror=res});
+ }
+ const card=await renderShareCard(info);
+ return await new Promise(function(res){card.toBlob(res,'image/png')});
+}
+function downloadPng(blob,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download=name;
+ a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+}
+function showPostNote(){
+ let note=el('postNote');
+ if(!note){
+  note=document.createElement('p');
+  note.id='postNote';
+  note.className='postNote';
+  const acts=document.querySelector('.compActs');
+  if(acts&&acts.parentNode) acts.parentNode.insertBefore(note,acts.nextSibling);
+  else if(el('panel')) el('panel').appendChild(note);
+ }
+ if(note) note.textContent='score card saved (and copied) — attach it to your post on x.';
+}
+async function postOnX(info){
+ const text=postText(info);
+ const blob=await scoreCardBlob(info);
+ const file=new File([blob],'guh-world-score.png',{type:'image/png'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],text:text});
+   return;
+  }
+ }catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])}catch(e){}
+ downloadPng(blob,'guh-world-score.png');
  const url='https://x.com/intent/tweet?text='+encodeURIComponent(text);
  window.open(url,'_blank','noopener');
+ showPostNote();
 }
 function playerId(){
  try{
@@ -801,7 +878,7 @@ function end(){
 }
 function showMenu(){
  state='menu';setPlaying(false);
- el('panel').classList.remove('ranks');
+ el('panel').classList.remove('ranks','dead');
  el('overlay').style.display='flex';
  el('panel').innerHTML='<h1>Guh World</h1><div class="polaroid"><img src="../assets/drooling-cat.jpg" alt=""><span>drooling cat</span></div><p class="tagline">a fried cat with zero thoughts.</p><button id="start" type="button">start run</button><button id="openBoard" class="ghost" type="button">leaderboard</button><small>a to jump. b to dash.</small>';
  el('start').onclick=start;
@@ -811,7 +888,10 @@ function showDead(){
  const info=lastDead||{d:0,followers:0,roses:0,best,bestCats,runMs:0};
  state='dead';setPlaying(false);deadAt=performance.now();
  el('panel').classList.remove('ranks');
+ el('panel').classList.add('dead');
+ el('panel').scrollTop=0;
  el('overlay').style.display='flex';
+ el('overlay').scrollTop=0;
  const miles=Number(info.d||0).toLocaleString('en-US');
  el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="shareRun" type="button">share run</button></div>';
  el('again').onclick=start;
@@ -916,11 +996,7 @@ function shareText(info){
  return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses, '+runClock(info.runMs)+'. https://droolingcatmeme.com';
 }
 async function shareRun(info){
- if(CAT_CUTOUT&&!CAT_CUTOUT.complete){
-  await new Promise(function(res){CAT_CUTOUT.onload=res;CAT_CUTOUT.onerror=res});
- }
- const card=await renderShareCard(info);
- const blob=await new Promise(function(res){card.toBlob(res,'image/png')});
+ const blob=await scoreCardBlob(info);
  const file=new File([blob],'guh-world-run.png',{type:'image/png'});
  const text=shareText(info);
  try{
@@ -929,11 +1005,7 @@ async function shareRun(info){
    return;
   }
  }catch(e){if(e&&e.name==='AbortError')return}
- const a=document.createElement('a');
- a.href=URL.createObjectURL(blob);
- a.download='guh-world-run.png';
- a.click();
- setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+ downloadPng(blob,'guh-world-run.png');
  try{await navigator.clipboard.writeText(text)}catch(e2){}
  const btn=el('shareRun');
  if(btn) btn.textContent='SAVED';
@@ -1169,6 +1241,20 @@ function boardRow(row,id){
  line.append(place,name,dist);
  return line;
 }
+function xHandleLink(handle){
+ const name=String(handle||'').replace(/^@+/,'').trim();
+ const a=document.createElement('a');
+ a.className='xHandle';
+ a.textContent='@'+(name||'unknown');
+ if(/^[A-Za-z0-9_]{1,15}$/.test(name)){
+  a.href='https://x.com/'+encodeURIComponent(name);
+  a.target='_blank';
+  a.rel='noopener noreferrer';
+ }
+ a.addEventListener('click',function(e){e.stopPropagation()});
+ a.addEventListener('pointerup',function(e){e.stopPropagation()});
+ return a;
+}
 async function fillCompBoard(){
  const token=++boardToken;
  const box=el('lb');
@@ -1199,8 +1285,9 @@ async function fillCompBoard(){
    const place=document.createElement('i');
    place.textContent=String(i+1);
    const name=document.createElement('span');
-   name.textContent='@'+handle+(row.holder_verified?' ':'');
+   name.appendChild(xHandleLink(handle));
    if(row.holder_verified){
+    name.appendChild(document.createTextNode(' '));
     const drop=document.createElement('span');
     drop.className='drop';
     drop.textContent='💧';
@@ -1925,7 +2012,7 @@ function canRetry(){
 }
 function retryTapTarget(t){
  if(!t||!t.closest) return true;
- return !t.closest('#panel button,#nameInput,#compHandle,#compWallet,.claimRow,.compForm,input,textarea');
+ return !t.closest('#panel button,#panel a,#nameInput,#compHandle,#compWallet,.claimRow,.compForm,input,textarea');
 }
 window.addEventListener('keydown',e=>{
  unlockSound();
