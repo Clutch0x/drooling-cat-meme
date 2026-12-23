@@ -567,8 +567,8 @@ const NAME_RE=/^[A-Za-z0-9_]{1,15}$/;
 const BAD_NAMES=['ass','fuck','shit','bitch','cunt','dick','cock','porn','nazi','rape','slut','whore','fag','faggot','nigger','nigga','retard','kike','spic','chink','tranny','asshole','bastard'];
 const GUH_COMP={
  seasonId:'xmas-2026',
- start:'2026-12-24T20:00:00Z',
- end:'2026-12-31T20:00:00Z',
+ start:'2026-12-23T08:00:00Z',
+ end:'2026-12-30T08:00:00Z',
  prizePool:1500000,
  prizes:[600000,350000,250000,175000,125000],
  minHold:100000,
@@ -1013,7 +1013,7 @@ function showCompForm(info, claim){
   }
   const phase=compPhase();
   if(phase.phase!=='during'){
-   err.textContent=phase.phase==='before'?'saved. the comp starts christmas eve.':'saved. the comp has ended.';
+   err.textContent=phase.phase==='before'?'saved. the Guh World Run has not started.':'saved. the comp has ended.';
    saveBtn.disabled=false;
    return;
   }
@@ -1032,7 +1032,7 @@ function showCompForm(info, claim){
   if(submitted&&submitted.ok){
    err.textContent=holder.verified?'saved. 💧 holder badge on.':'saved to the comp board.';
   }else{
-   const why={not_started:'the comp starts christmas eve',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
+   const why={not_started:'the Guh World Run has not started',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
    err.textContent=(submitted&&why[submitted.error])||'saved here. the comp board is not open yet.';
   }
   saveBtn.disabled=false;
@@ -1180,7 +1180,7 @@ async function fillCompBoard(){
   live.textContent='';
   const p=document.createElement('div');
   p.className='lbSoon';
-  p.textContent=msg||'No comp runs yet — be the first on Christmas Eve';
+  p.textContent=msg||'No comp runs yet — be the first to post a run';
   live.appendChild(p);
   fitBoard();
  };

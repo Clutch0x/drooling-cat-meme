@@ -222,7 +222,7 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
 
 <aside class="guh-comp" id="guhComp" aria-labelledby="guhCompTitle">
   <span class="guh-comp-k">GUH WORLD · 7-DAY COMP</span>
-  <strong class="guh-comp-t" id="guhCompTitle">Christmas Eve run</strong>
+  <strong class="guh-comp-t" id="guhCompTitle">Guh World Run</strong>
   <p class="guh-comp-clock" id="guhCompClock">Starts in —</p>
   <p class="guh-comp-pool">1,500,000 $DROOLING · Top 5</p>
   <div class="guh-comp-prizes" id="guhCompPrizes"></div>
@@ -230,10 +230,10 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     <li>hold at least <b>100,000 $DROOLING</b> in the submitted Solana wallet at entry and at the end.</li>
     <li>1 prize per X handle / wallet. earliest score breaks ties.</li>
     <li>Top 5 reply to the pinned post on <a href="https://x.com/droolingcatCTO" target="_blank" rel="noopener">@droolingcatCTO</a> with the score card (and a clip if asked).</li>
-    <li>playing is free. a wallet is optional to play, required to qualify.</li>
+    <li>playing is free. no wallet connect — just paste your Solana address. optional to play, required to qualify.</li>
   </ul>
   <ol class="guh-comp-board" id="guhCompBoard"></ol>
-  <p class="guh-comp-empty" id="guhCompEmpty">No comp runs yet — be the first on Christmas Eve</p>
+  <p class="guh-comp-empty" id="guhCompEmpty">No comp runs yet — be the first to post a run</p>
   <a class="stampbtn guhplay" href="guh-world/">play guh world</a>
 </aside>
 
@@ -496,8 +496,8 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
   const sbClient = (window.supabase && supabase.createClient) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   const GUH_COMP = {
     seasonId: 'xmas-2026',
-    start: '2026-12-24T20:00:00Z',
-    end: '2026-12-31T20:00:00Z',
+    start: '2026-12-23T08:00:00Z',
+    end: '2026-12-30T08:00:00Z',
     prizePool: 1500000,
     prizes: [600000, 350000, 250000, 175000, 125000],
     minHold: 100000,
@@ -948,7 +948,7 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
     const showEmpty = () => {
       list.textContent = '';
       empty.hidden = false;
-      empty.textContent = 'No comp runs yet — be the first on Christmas Eve';
+      empty.textContent = 'No comp runs yet — be the first to post a run';
     };
     if(!sbClient){ showEmpty(); return; }
     try{
