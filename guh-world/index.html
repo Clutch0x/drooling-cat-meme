@@ -158,7 +158,8 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 .endStats li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed rgba(29,26,22,.35);font-size:14px}
 .endStats b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff;font-size:16px}
 .endActs{display:flex;gap:8px;align-items:stretch}
-.endActs #again{flex:1;width:100%}
+.endActs #again{flex:1.35;width:auto}
+.endActs #deadBoard{flex:1;width:auto;background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:4px 5px 0 #1d1a16}
 .claimRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #panel .claimRow input{width:auto;flex:1;background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;border-radius:0}
 #panel .claimRow button{width:auto;flex:0 0 auto}
@@ -244,7 +245,9 @@ html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
 #panel.dead .endStats li{padding:0;font-size:12px}
 #panel.dead .endStats b{font-size:14px}
 #panel.dead .endActs{margin:0}
-#panel.dead .endActs button{min-height:36px;padding:6px 10px;width:100%}
+#panel.dead .endActs button{min-height:36px;padding:6px 8px;width:auto;flex:1;font-size:13px}
+#panel.dead .endActs #again{flex:1.35}
+#panel.dead .endActs #deadBoard{flex:1;background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:4px 5px 0 #1d1a16}
 #panel.dead .compForm{gap:2px;margin-top:4px}
 #panel.dead .compForm label{font-size:15px;line-height:1.05}
 #panel.dead .compForm input{min-height:34px;padding:5px 10px}
@@ -938,8 +941,9 @@ function showDead(){
  el('overlay').style.display='flex';
  el('overlay').scrollTop=0;
  const miles=Number(info.d||0).toLocaleString('en-US');
- el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button></div>';
+ el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="deadBoard" type="button">leaderboard</button></div>';
  el('again').onclick=function(e){e.stopPropagation();start()};
+ el('deadBoard').onclick=function(e){e.stopPropagation();openBoard(compPhase().phase==='during'?'comp':'week')};
  const claim=pendingName;
  if(playerName()&&claim){
   submitScore(claim.d,claim.runMs,playerName()).then(res=>{
@@ -1210,7 +1214,7 @@ async function submitCompScore(entry){
 }
 let compClockTimer=0;
 function openBoard(which){
- boardFrom=state==='dead'?'dead':'menu';
+ if(!el('lb')) boardFrom=state==='dead'?'dead':'menu';
  const tab=which==='all'?'all':(which==='comp'?'comp':'week');
  const panel=el('panel');
  panel.className='';
