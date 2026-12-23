@@ -62,6 +62,22 @@ a.wallpaperbtn{max-width:100%;margin-top:18px}
 .guh-top li{display:flex;gap:8px;align-items:baseline;font-family:'Special Elite',monospace;font-size:14px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.2)}
 .guh-top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .guh-top li b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
+.guh-comp{margin:18px 0 0;background:#fbf8f1;border:2px solid var(--ink);box-shadow:6px 7px 0 var(--blue);padding:14px 16px 16px;transform:rotate(.4deg)}
+.guh-comp-k{display:block;font-family:'Bowlby One',sans-serif;font-size:12px;letter-spacing:.08em;color:var(--blue)}
+.guh-comp-t{display:block;font-family:UnifrakturMaguntia,serif;font-size:clamp(32px,4.4vw,48px);line-height:.9;margin:4px 0 6px}
+.guh-comp-clock{font-family:Caveat,cursive;font-size:30px;line-height:1.05;color:var(--red);margin:0 0 8px}
+.guh-comp-pool{font-family:'Bowlby One',sans-serif;font-size:15px;letter-spacing:.03em;margin:0 0 6px}
+.guh-comp-prizes{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px;font-size:13px}
+.guh-comp-prizes b{font-family:'Bowlby One',sans-serif;font-weight:400;color:var(--blue)}
+.guh-comp-rules{margin:0 0 10px;padding:0 0 0 18px;font-size:13px;line-height:1.4}
+.guh-comp-rules li{margin:0 0 4px}
+.guh-comp-board{list-style:none;margin:0 0 12px;padding:0}
+.guh-comp-board li{display:flex;gap:8px;align-items:baseline;font-size:14px;padding:4px 0;border-bottom:1px dashed rgba(0,0,0,.2)}
+.guh-comp-board li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guh-comp-board li b{font-family:'Bowlby One',sans-serif;font-weight:400;font-size:13px;color:var(--blue)}
+.guh-comp-board .prize{font-family:Caveat,cursive;font-size:18px;color:var(--red);flex:none}
+.guh-comp-empty{font-family:Caveat,cursive;font-size:24px;color:var(--red);margin:0 0 12px}
+.guh-comp .stampbtn{font-size:20px;padding:16px 22px}
 .stampbtn{position:relative;display:inline-block;font-family:'Bowlby One',sans-serif;font-size:26px;text-transform:uppercase;padding:22px 30px;color:#fff;background:var(--blue);border:0;border-radius:6px;transform:rotate(-2deg);box-shadow:6px 7px 0 var(--ink);letter-spacing:.02em;cursor:pointer;text-align:center}
 .stampbtn:before{content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.7);border-radius:4px;pointer-events:none}
 .stampbtn:active{transform:rotate(-1deg) translate(2px,2px);box-shadow:3px 3px 0 var(--ink)}
@@ -175,6 +191,9 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
  .frak{font-size:66px}.cutout{font-size:20px}.cutout b:nth-child(4){font-size:26px}
  .sermon{font-size:17px}.stampbtn{font-size:20px;padding:18px 20px}
  .guh-top{max-width:100%}.guh-top-t{font-size:26px}
+ .guh-comp{transform:none;padding:12px}
+ .guh-comp-clock{font-size:26px}
+ .guh-comp .stampbtn{width:100%;font-size:18px}
  .board{grid-template-columns:1fr 1fr;gap:26px 16px}.pin p{font-size:19px;right:62px}.pin-vote{font-size:18px;right:4px}
  h2{font-size:56px}.lore{grid-template-columns:1fr}
  .c1{left:-30px}.c2{left:-4px}
@@ -200,6 +219,23 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
   </nav>
   <span>vol. 1 · est. feb 20 2026</span>
 </div>
+
+<aside class="guh-comp" id="guhComp" aria-labelledby="guhCompTitle">
+  <span class="guh-comp-k">GUH WORLD · 7-DAY COMP</span>
+  <strong class="guh-comp-t" id="guhCompTitle">Christmas Eve run</strong>
+  <p class="guh-comp-clock" id="guhCompClock">Starts in —</p>
+  <p class="guh-comp-pool">1,500,000 $DROOLING · Top 5</p>
+  <div class="guh-comp-prizes" id="guhCompPrizes"></div>
+  <ul class="guh-comp-rules">
+    <li>hold at least <b>100,000 $DROOLING</b> in the submitted Solana wallet at entry and at the end.</li>
+    <li>1 prize per X handle / wallet. earliest score breaks ties.</li>
+    <li>Top 5 reply to the pinned post on <a href="https://x.com/droolingcatCTO" target="_blank" rel="noopener">@droolingcatCTO</a> with the score card (and a clip if asked).</li>
+    <li>playing is free. a wallet is optional to play, required to qualify.</li>
+  </ul>
+  <ol class="guh-comp-board" id="guhCompBoard"></ol>
+  <p class="guh-comp-empty" id="guhCompEmpty">No comp runs yet — be the first on Christmas Eve</p>
+  <a class="stampbtn guhplay" href="guh-world/">play guh world</a>
+</aside>
 
 <header class="hero">
   <div class="scrawl">guh!!</div>
@@ -458,6 +494,15 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
   const SUPABASE_URL = 'https://jgpolvnqzuvtwahecrcn.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_x-YausLydZP3oCRralx74A_pI_GExEq';
   const sbClient = (window.supabase && supabase.createClient) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const GUH_COMP = {
+    seasonId: 'xmas-2026',
+    start: '2026-12-24T20:00:00Z',
+    end: '2026-12-31T20:00:00Z',
+    prizePool: 1500000,
+    prizes: [600000, 350000, 250000, 175000, 125000],
+    minHold: 100000,
+    mint: 'B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump'
+  };
 
   const PAGE_SIZE = 12;
   let galleryOffset = 0;
@@ -850,6 +895,89 @@ dialog::backdrop{background:rgba(20,16,12,.72)}
 
   initVisitors();
   loadGuhTop();
+  initGuhComp();
+
+  function fmtSpan(ms){
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(total / 86400);
+    const h = Math.floor((total % 86400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return d + 'd ' + h + 'h ' + m + 'm ' + s + 's';
+  }
+  function compPhase(now){
+    const t = now || Date.now();
+    const start = Date.parse(GUH_COMP.start);
+    const end = Date.parse(GUH_COMP.end);
+    if(t < start) return { phase: 'before', label: 'Starts in ' + fmtSpan(start - t) };
+    if(t <= end) return { phase: 'during', label: 'Time left: ' + fmtSpan(end - t) };
+    return { phase: 'after', label: 'Competition ended — verifying Top 5' };
+  }
+  function paintCompClock(){
+    const el = document.getElementById('guhCompClock');
+    if(el) el.textContent = compPhase().label;
+  }
+  function prizeLabel(i){
+    const n = GUH_COMP.prizes[i];
+    return n ? n.toLocaleString('en-US') : '';
+  }
+  function handleLabel(raw){
+    const name = String(raw || '').replace(/^@+/, '').trim();
+    return name ? '@' + name : '@unknown';
+  }
+  function initGuhComp(){
+    const prizes = document.getElementById('guhCompPrizes');
+    if(prizes){
+      prizes.textContent = '';
+      ['1st','2nd','3rd','4th','5th'].forEach((slot, i) => {
+        const span = document.createElement('span');
+        const b = document.createElement('b');
+        b.textContent = prizeLabel(i);
+        span.append(slot + ' ', b, ' $DROOLING');
+        prizes.appendChild(span);
+      });
+    }
+    paintCompClock();
+    setInterval(paintCompClock, 1000);
+    loadGuhCompBoard();
+  }
+  async function loadGuhCompBoard(){
+    const list = document.getElementById('guhCompBoard');
+    const empty = document.getElementById('guhCompEmpty');
+    if(!list || !empty) return;
+    const showEmpty = () => {
+      list.textContent = '';
+      empty.hidden = false;
+      empty.textContent = 'No comp runs yet — be the first on Christmas Eve';
+    };
+    if(!sbClient){ showEmpty(); return; }
+    try{
+      const { data, error } = await sbClient
+        .from('guh_comp_public_leaderboard')
+        .select('id,x_handle,distance,cats,roses,run_ms,holder_verified,created_at')
+        .order('distance', { ascending: false })
+        .order('created_at', { ascending: true })
+        .limit(5);
+      if(error || !data){ showEmpty(); return; }
+      list.textContent = '';
+      if(!data.length){ showEmpty(); return; }
+      empty.hidden = true;
+      data.forEach((row, i) => {
+        const li = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = (i + 1) + '. ' + handleLabel(row.x_handle) + (row.holder_verified ? ' 💧' : '');
+        const prize = document.createElement('span');
+        prize.className = 'prize';
+        prize.textContent = prizeLabel(i) ? prizeLabel(i) : '';
+        const dist = document.createElement('b');
+        dist.textContent = fmtCount(row.distance) + 'm';
+        li.append(name, prize, dist);
+        list.appendChild(li);
+      });
+    }catch(e){
+      showEmpty();
+    }
+  }
 
   function fmtCount(n){
     const value = Number(n);
