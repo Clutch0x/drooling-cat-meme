@@ -158,8 +158,7 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 .endStats li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed rgba(29,26,22,.35);font-size:14px}
 .endStats b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff;font-size:16px}
 .endActs{display:flex;gap:8px;align-items:stretch}
-.endActs #again{flex:1.35}
-.endActs #shareRun{flex:1;background:#fbf8f1;color:#1d1a16;box-shadow:4px 5px 0 #1d1a16}
+.endActs #again{flex:1;width:100%}
 .claimRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #panel .claimRow input{width:auto;flex:1;background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;border-radius:0}
 #panel .claimRow button{width:auto;flex:0 0 auto}
@@ -231,37 +230,43 @@ html.phone-play #banner{top:calc(var(--chrome,76px) + 148px)}
 
 /* Game-over card: keep every line and button inside the cream border. */
 #overlay{
-  display:flex;flex-direction:column;align-items:safe center;justify-content:safe center;
-  overflow:hidden;padding:10px 12px 16px;box-sizing:border-box
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  overflow-x:hidden;overflow-y:auto;padding:12px 14px;box-sizing:border-box;
+  -webkit-overflow-scrolling:touch;bottom:118px
 }
 #panel{
-  max-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  overscroll-behavior:contain;margin:auto;flex:0 1 auto;padding-bottom:16px
+  max-height:none;overflow:visible;margin:auto 0;flex:0 0 auto;padding-bottom:12px
 }
-#panel.dead{padding:8px 12px 16px}
-#panel.dead .aside{font-size:24px;line-height:1.15;margin:0}
-#panel.dead h1{font-size:clamp(36px,10vw,52px);margin:0 0 2px}
-#panel.dead .endStats{margin:4px 0 6px}
-#panel.dead .endStats li{padding:1px 0;font-size:13px}
-#panel.dead .endActs button{min-height:40px;padding:8px 10px}
-#panel.dead .compForm{gap:3px;margin-top:6px}
-#panel.dead .compForm label{font-size:16px;line-height:1.1}
-#panel.dead .compForm input{min-height:36px;padding:6px 10px}
-#panel.dead .compHint{font-size:11px;line-height:1.3}
+#panel.dead{padding:6px 12px 12px}
+#panel.dead .aside{font-size:22px;line-height:1.1;margin:0}
+#panel.dead h1{font-size:clamp(32px,9vw,44px);margin:0 0 2px}
+#panel.dead .endStats{margin:2px 0 4px}
+#panel.dead .endStats li{padding:0;font-size:12px}
+#panel.dead .endStats b{font-size:14px}
+#panel.dead .endActs{margin:0}
+#panel.dead .endActs button{min-height:36px;padding:6px 10px;width:100%}
+#panel.dead .compForm{gap:2px;margin-top:4px}
+#panel.dead .compForm label{font-size:15px;line-height:1.05}
+#panel.dead .compForm input{min-height:34px;padding:5px 10px}
+#panel.dead .compHint{font-size:10px;line-height:1.25}
 #panel.dead .compActs{margin-top:2px}
-#panel.dead .compActs button{min-height:40px}
-#panel.dead .nameErr{margin:2px 0 0}
+#panel.dead .compActs button{min-height:36px}
+#panel.dead .nameErr{margin:2px 0 0;min-height:1.15em;font-size:16px}
 #panel p.postNote,.postNote{
   margin:8px 0 0;font-size:12px;line-height:1.35;color:#1d1a16;text-align:left;
   font-family:'Special Elite',monospace;letter-spacing:0;font-weight:400
 }
-html.phone-play #overlay{padding-top:calc(var(--chrome,72px) + 8px);padding-bottom:12px}
+html.phone-play #overlay{padding-top:calc(var(--chrome,72px) + 8px);padding-bottom:12px;bottom:var(--deck,118px)}
 @media(max-height:740px){
-  #overlay{padding:8px 10px 12px}
+  #overlay{padding:8px 12px 10px}
   html.phone-play #overlay{padding-top:calc(var(--chrome,72px) + 6px);padding-bottom:10px}
-  #panel.dead{padding:8px 10px 14px}
-  #panel.dead h1{font-size:36px}
-  #panel.dead .aside{font-size:22px}
+  #panel.dead{padding:6px 10px 10px}
+  #panel.dead h1{font-size:34px}
+  #panel.dead .aside{font-size:20px}
+}
+@media(max-height:700px){
+  #overlay{bottom:100px}
+  html.phone-play #overlay{bottom:var(--deck,100px)}
 }
 
 </style>
@@ -679,8 +684,38 @@ async function checkHolder(wallet){
  }
  return {ok:false,verified:false,balance:null};
 }
+function countWord(n,one,many){
+ const v=Number(n)||0;
+ return v+' '+(v===1?one:many);
+}
 function postText(info){
- return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses. https://droolingcatmeme.com/guh-world/';
+ return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+countWord(info.followers,'cat','cats')+', '+countWord(info.roses,'rose','roses')+'. https://droolingcatmeme.com/guh-world/';
+}
+function canNativeShare(){
+ return !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+}
+function revealInCard(node){
+ const overlay=el('overlay');
+ const panel=el('panel');
+ if(!overlay) return;
+ if(node){
+  try{node.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+ }
+ const box=overlay.getBoundingClientRect();
+ if(panel){
+  const pr=panel.getBoundingClientRect();
+  if(pr.height<=box.height-8){
+   overlay.scrollTop=0;
+   return;
+  }
+  if(pr.bottom>box.bottom-8) overlay.scrollTop+=pr.bottom-box.bottom+12;
+  if(pr.top<box.top+8 && pr.bottom<=box.bottom+pr.height) overlay.scrollTop=Math.max(0,overlay.scrollTop-(box.top-pr.top)-8);
+ }
+ if(node){
+  const rect=node.getBoundingClientRect();
+  if(rect.bottom>box.bottom-8) overlay.scrollTop+=rect.bottom-box.bottom+12;
+  if(rect.top<box.top+8) overlay.scrollTop-=box.top-rect.top+12;
+ }
 }
 async function scoreCardBlob(info){
  if(CAT_CUTOUT&&!CAT_CUTOUT.complete){
@@ -696,33 +731,42 @@ function downloadPng(blob,name){
  a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
 }
-function showPostNote(){
+function showPostNote(text){
  let note=el('postNote');
  if(!note){
   note=document.createElement('p');
   note.id='postNote';
   note.className='postNote';
-  const acts=document.querySelector('.compActs');
-  if(acts&&acts.parentNode) acts.parentNode.insertBefore(note,acts.nextSibling);
-  else if(el('panel')) el('panel').appendChild(note);
+  const err=document.querySelector('.compForm .nameErr');
+  if(err&&err.parentNode) err.parentNode.insertBefore(note,err);
+  else{
+   const acts=document.querySelector('.compActs');
+   if(acts&&acts.parentNode) acts.parentNode.insertBefore(note,acts.nextSibling);
+   else if(el('panel')) el('panel').appendChild(note);
+  }
  }
- if(note) note.textContent='score card saved (and copied) — attach it to your post on x.';
+ if(note){
+  note.textContent=text||'score card copied & saved — press Ctrl+V on X to attach it.';
+  revealInCard(note);
+ }
 }
 async function postOnX(info){
  const text=postText(info);
  const blob=await scoreCardBlob(info);
  const file=new File([blob],'guh-world-score.png',{type:'image/png'});
- try{
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],text:text});
-   return;
-  }
- }catch(e){if(e&&e.name==='AbortError')return}
+ if(canNativeShare()){
+  try{
+   if(navigator.canShare&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],text:text});
+    return;
+   }
+  }catch(e){if(e&&e.name==='AbortError')return}
+ }
  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])}catch(e){}
  downloadPng(blob,'guh-world-score.png');
  const url='https://x.com/intent/tweet?text='+encodeURIComponent(text);
  window.open(url,'_blank','noopener');
- showPostNote();
+ showPostNote('score card copied & saved — press Ctrl+V on X to attach it.');
 }
 function playerId(){
  try{
@@ -893,13 +937,7 @@ function showDead(){
  el('overlay').style.display='flex';
  el('overlay').scrollTop=0;
  const miles=Number(info.d||0).toLocaleString('en-US');
- el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button><button id="shareRun" type="button">share run</button></div>';
- el('again').onclick=start;
- el('shareRun').dataset.d=info.d;
- el('shareRun').dataset.cats=info.followers||0;
- el('shareRun').dataset.roses=info.roses||0;
- el('shareRun').dataset.ms=info.runMs||0;
- el('shareRun').onclick=function(e){e.stopPropagation();shareRun(info)};
+ el('panel').innerHTML='<p class="aside">ran out of drool.</p><h1>'+miles+'m</h1><ul class="endStats"><li><span>distance</span><b>'+miles+'m</b></li><li><span>cats saved</span><b>'+(info.followers||0)+'</b></li><li><span>roses</span><b>'+(info.roses||0)+'</b></li><li><span>time</span><b>'+runClock(info.runMs)+'</b></li><li><span>best</span><b>'+Number(info.best||0).toLocaleString('en-US')+'m</b></li></ul><div class="endActs"><button id="again" type="button">try again</button></div>';
  el('again').onclick=function(e){e.stopPropagation();start()};
  const claim=pendingName;
  if(playerName()&&claim){
@@ -992,24 +1030,6 @@ async function renderShareCard(info){
  ctx.textAlign='left';
  return c;
 }
-function shareText(info){
- return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses, '+runClock(info.runMs)+'. https://droolingcatmeme.com';
-}
-async function shareRun(info){
- const blob=await scoreCardBlob(info);
- const file=new File([blob],'guh-world-run.png',{type:'image/png'});
- const text=shareText(info);
- try{
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:'guh world',text:text});
-   return;
-  }
- }catch(e){if(e&&e.name==='AbortError')return}
- downloadPng(blob,'guh-world-run.png');
- try{await navigator.clipboard.writeText(text)}catch(e2){}
- const btn=el('shareRun');
- if(btn) btn.textContent='SAVED';
-}
 function showNameForm(d,runMs,fresh){
  showCompForm(lastDead||{d:d,runMs:runMs,followers:0,roses:0}, pendingName);
 }
@@ -1055,18 +1075,48 @@ function showCompForm(info, claim){
  postBtn.type='button';
  postBtn.id='postOnX';
  postBtn.textContent='post on X';
+ function finishSaveBtn(){
+  saveBtn.textContent='saved!';
+  saveBtn.disabled=false;
+  revealInCard(err);
+  setTimeout(function(){if(saveBtn.isConnected) saveBtn.textContent='save'},2000);
+ }
  async function saveComp(){
+  if(saveBtn.disabled) return;
+  saveBtn.disabled=true;
+  saveBtn.textContent='saving...';
+  err.textContent='';
+  try{
+   const blob=await scoreCardBlob(info);
+   downloadPng(blob,'guh-world-score.png');
+  }catch(e){}
+  const rawHandle=String(handle.value||'').trim();
+  if(!rawHandle){
+   err.textContent='score card saved. add your x handle to enter the comp.';
+   finishSaveBtn();
+   return;
+  }
   const check=cleanHandle(handle.value);
-  if(!check.ok){err.textContent=String(check.error||'').toLowerCase();return}
+  if(!check.ok){
+   err.textContent=String(check.error||'').toLowerCase()+'. score card downloaded.';
+   finishSaveBtn();
+   return;
+  }
   const wal=cleanWallet(wallet.value);
-  if(!wal.ok){err.textContent=wal.error;return}
+  if(!wal.ok){
+   err.textContent=wal.error+'. score card downloaded.';
+   finishSaveBtn();
+   return;
+  }
   const d=Number((claim&&claim.d)||info.d||0);
   const runMs=Number((claim&&claim.runMs)||info.runMs||0);
   const cats=Number(info.followers||0);
   const roses=Number(info.roses||0);
-  if(d>0&&!physicsOk(d,runMs,cats,roses)){err.textContent='that run did not count';return}
-  saveBtn.disabled=true;
-  err.textContent='';
+  if(d>0&&!physicsOk(d,runMs,cats,roses)){
+   err.textContent='that run did not count. score card downloaded.';
+   finishSaveBtn();
+   return;
+  }
   try{localStorage.setItem('guh_comp_handle',check.name)}catch(e){}
   try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
   if(wal.wallet){try{localStorage.setItem('guh_comp_wallet',wal.wallet)}catch(e){}}
@@ -1078,15 +1128,15 @@ function showCompForm(info, claim){
     pendingName=null;
    }else if(!playerName()){
     const why={name_taken:'that name is taken',profanity:'pick another name',invalid_name:'letters, numbers, or _',too_fast:'that run did not count',rate:'easy. try again in a minute',banned:'that name is blocked'};
-    err.textContent=(weekly&&why[weekly.error])||'saved here. the board did not take it.';
-    saveBtn.disabled=false;
+    err.textContent=((weekly&&why[weekly.error])||'saved here. the board did not take it.')+' score card downloaded.';
+    finishSaveBtn();
     return;
    }
   }
   const phase=compPhase();
   if(phase.phase!=='during'){
-   err.textContent=phase.phase==='before'?'saved. the Guh World Run has not started.':'saved. the comp has ended.';
-   saveBtn.disabled=false;
+   err.textContent=(phase.phase==='before'?'saved. the Guh World Run has not started.':'saved. the comp has ended.')+' score card downloaded.';
+   finishSaveBtn();
    return;
   }
   let holder={ok:true,verified:false,balance:null};
@@ -1102,12 +1152,12 @@ function showCompForm(info, claim){
    holderBalance:holder.balance
   });
   if(submitted&&submitted.ok){
-   err.textContent=holder.verified?'saved. 💧 holder badge on.':'saved to the comp board.';
+   err.textContent=holder.verified?'saved. 💧 holder badge on + score card downloaded.':'saved to the comp board + score card downloaded.';
   }else{
    const why={not_started:'the Guh World Run has not started',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
-   err.textContent=(submitted&&why[submitted.error])||'saved here. the comp board is not open yet.';
+   err.textContent=((submitted&&why[submitted.error])||'saved here. the comp board is not open yet.')+'. score card downloaded.';
   }
-  saveBtn.disabled=false;
+  finishSaveBtn();
  }
  saveBtn.onclick=saveComp;
  postBtn.onclick=function(e){e.stopPropagation();postOnX(info)};
