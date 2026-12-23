@@ -141,7 +141,7 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 .control.down,.control:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #1d1a16}
 #jump{background:#2b4dff;border-color:#1d1a16}
 #dash{background:#c8361f;border-color:#1d1a16}
-#overlay{background:rgba(42,37,32,.55);overflow:hidden}
+#overlay{background:rgba(42,37,32,.55);overflow:auto}
 #panel{width:min(100% - 28px,340px);max-height:100%;padding:14px 14px 12px;color:#1d1a16;background:#efe4cf;background-image:linear-gradient(rgba(0,0,0,.045) 1px,transparent 1px);background-size:100% 28px;border:2px solid #1d1a16;border-radius:0;box-shadow:8px 10px 0 #2b4dff;font-family:'Special Elite',monospace;animation:sheetIn .42s cubic-bezier(.2,1.35,.35,1) both}
 @keyframes sheetIn{from{opacity:0;transform:translateY(16px) rotate(-1.2deg) scale(.97)}to{opacity:1;transform:none}}
 #panel h1{font-family:UnifrakturMaguntia,serif;font-weight:400;font-size:clamp(46px,12vw,72px);line-height:.86;color:#1d1a16;margin:0 0 6px;letter-spacing:0}
@@ -167,8 +167,21 @@ html.phone-play #overlay,html.phone-play #stage:after{bottom:var(--deck,118px);h
 .claimRow input{flex:1;min-height:42px;margin:0;border:2px solid #1d1a16;border-radius:0;background:#fbf8f1;color:#1d1a16;font-family:'Special Elite',monospace}
 .claimRow button{width:auto;min-height:42px;margin:0;padding:8px 12px}
 #panel.ranks h1{font-size:48px}
-#panel .tabs button{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:none}
+#panel .tabs button{background:#fbf8f1;color:#1d1a16;border:2px solid #1d1a16;box-shadow:none;font-size:12px;padding:8px 6px}
 #panel .tabs button.on{background:#2b4dff;color:#fff}
+.compMeta{text-align:left;margin:8px 0 6px}
+#panel p.compClock,.compClock{font-family:Caveat,cursive;font-weight:700;font-size:22px;color:#c8361f;margin:0 0 4px;letter-spacing:0}
+#panel p.compPrizes,.compPrizes{font-size:12px;line-height:1.4;margin:0 0 4px;color:#1d1a16;letter-spacing:0;font-weight:400}
+#panel p.compRules,.compRules{font-size:12px;line-height:1.35;margin:0 0 6px;color:#1d1a16;letter-spacing:0;font-weight:400}
+.compForm{display:flex;flex-direction:column;gap:6px;margin-top:8px;text-align:left}
+.compForm label{font-family:Caveat,cursive;font-size:18px;color:#c8361f}
+#panel .compForm input,.compForm input{width:100%;min-height:42px;margin:0;border:2px solid #1d1a16;border-radius:0;background:#fbf8f1;color:#1d1a16;font-family:'Special Elite',monospace;font-weight:400;letter-spacing:0;padding:8px 10px}
+#panel p.compHint,.compForm .compHint{font-size:12px;line-height:1.35;margin:0;color:#1d1a16;letter-spacing:0;font-weight:400}
+.compForm .nameErr{color:#c8361f;font-family:Caveat,cursive;font-size:18px;min-height:1.1em;margin:0}
+.compActs{display:flex;gap:8px}
+.compActs button{flex:1;margin:0;font-size:14px;padding:8px 8px}
+#postOnX{background:#fbf8f1;color:#1d1a16;box-shadow:4px 5px 0 #1d1a16}
+.lbRow .drop{margin-left:4px}
 .lbRow{color:#1d1a16;font-family:'Special Elite',monospace;font-weight:400}
 .lbRow i{color:#2b4dff}
 .lbRow b{font-family:'Bowlby One',sans-serif;font-weight:400;color:#2b4dff}
@@ -552,6 +565,88 @@ const SUPABASE_KEY='sb_publishable_x-YausLydZP3oCRralx74A_pI_GExEq';
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const NAME_RE=/^[A-Za-z0-9_]{1,15}$/;
 const BAD_NAMES=['ass','fuck','shit','bitch','cunt','dick','cock','porn','nazi','rape','slut','whore','fag','faggot','nigger','nigga','retard','kike','spic','chink','tranny','asshole','bastard'];
+const GUH_COMP={
+ seasonId:'xmas-2026',
+ start:'2026-12-24T20:00:00Z',
+ end:'2026-12-31T20:00:00Z',
+ prizePool:1500000,
+ prizes:[600000,350000,250000,175000,125000],
+ minHold:100000,
+ mint:'B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump',
+ decimals:6,
+ tokenProgram:'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
+ rpcUrls:['https://solana-rpc.publicnode.com','https://solana.api.pocket.network','https://api.mainnet-beta.solana.com']
+};
+const SOL_B58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+function fmtSpan(ms){
+ const total=Math.max(0,Math.floor(ms/1000));
+ const d=Math.floor(total/86400);
+ const h=Math.floor((total%86400)/3600);
+ const m=Math.floor((total%3600)/60);
+ const s=total%60;
+ return d+'d '+h+'h '+m+'m '+s+'s';
+}
+function compPhase(now){
+ const t=now||Date.now();
+ const start=Date.parse(GUH_COMP.start);
+ const end=Date.parse(GUH_COMP.end);
+ if(t<start) return {phase:'before',label:'Starts in '+fmtSpan(start-t)};
+ if(t<=end) return {phase:'during',label:'Time left: '+fmtSpan(end-t)};
+ return {phase:'after',label:'Competition ended — verifying Top 5'};
+}
+function prizeLine(){
+ return '1st '+GUH_COMP.prizes[0].toLocaleString('en-US')+' · 2nd '+GUH_COMP.prizes[1].toLocaleString('en-US')+' · 3rd '+GUH_COMP.prizes[2].toLocaleString('en-US')+' · 4th '+GUH_COMP.prizes[3].toLocaleString('en-US')+' · 5th '+GUH_COMP.prizes[4].toLocaleString('en-US')+' $DROOLING';
+}
+function storedHandle(){
+ try{return localStorage.getItem('guh_comp_handle')||playerName()||''}catch(e){return playerName()||''}
+}
+function storedWallet(){
+ try{return localStorage.getItem('guh_comp_wallet')||''}catch(e){return ''}
+}
+function cleanHandle(raw){
+ const name=String(raw||'').trim().replace(/^@+/,'');
+ return cleanName(name);
+}
+function cleanWallet(raw){
+ const wallet=String(raw||'').trim();
+ if(!wallet) return {ok:true,wallet:''};
+ if(!SOL_B58.test(wallet)) return {ok:false,error:'paste a valid solana address'};
+ return {ok:true,wallet};
+}
+function physicsOk(distance,runMs,cats,roses){
+ const d=Number(distance), ms=Number(runMs), c=Number(cats), r=Number(roses);
+ if(!Number.isFinite(d)||!Number.isFinite(ms)||d<1||d>100000||ms<1) return false;
+ if(!Number.isFinite(c)||!Number.isFinite(r)||c<0||r<0) return false;
+ if(d>((ms/1000)*80)+15) return false;
+ return true;
+}
+async function checkHolder(wallet){
+ if(!wallet) return {ok:true,verified:false,balance:0};
+ const body={jsonrpc:'2.0',id:1,method:'getTokenAccountsByOwner',params:[wallet,{mint:GUH_COMP.mint},{encoding:'jsonParsed'}]};
+ for(let i=0;i<GUH_COMP.rpcUrls.length;i++){
+  try{
+   const res=await fetch(GUH_COMP.rpcUrls[i],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!res.ok) continue;
+   const data=await res.json();
+   if(data.error) continue;
+   const rows=(((data.result||{}).value)||[]);
+   let raw=0;
+   rows.forEach(function(row){
+    const info=row&&row.account&&row.account.data&&row.account.data.parsed&&row.account.data.parsed.info;
+    const amt=info&&info.tokenAmount&&info.tokenAmount.amount;
+    raw+=Number(amt)||0;
+   });
+   const balance=raw/Math.pow(10,GUH_COMP.decimals);
+   return {ok:true,verified:balance>=GUH_COMP.minHold,balance:balance};
+  }catch(e){}
+ }
+ return {ok:false,verified:false,balance:null};
+}
+function postOnX(info){
+ const text='I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+(info.followers||0)+' cats, '+(info.roses||0)+' roses. https://droolingcatmeme.com/guh-world/';
+ const url='https://x.com/intent/tweet?text='+encodeURIComponent(text);
+ window.open(url,'_blank','noopener');
+}
 function playerId(){
  try{
   let id=localStorage.getItem('guh_player_id');
@@ -727,16 +822,15 @@ function showDead(){
  el('shareRun').onclick=function(e){e.stopPropagation();shareRun(info)};
  el('again').onclick=function(e){e.stopPropagation();start()};
  const claim=pendingName;
- if(playerName()){
-  if(claim) submitScore(claim.d,claim.runMs,playerName()).then(res=>{
+ if(playerName()&&claim){
+  submitScore(claim.d,claim.runMs,playerName()).then(res=>{
    if(res&&res.ok){
     try{localStorage.setItem('guh_score_sent',String(claim.d))}catch(e){}
     if(pendingName===claim) pendingName=null;
    }
   });
-  return;
  }
- showNameForm(claim?claim.d:(info.d||0), claim?claim.runMs:(info.runMs||0), !!(claim&&claim.fresh));
+ showCompForm(info, claim);
 }
 const CAT_CUTOUT=new Image();
 CAT_CUTOUT.src='../assets/drooling-cat.jpg';
@@ -845,41 +939,110 @@ async function shareRun(info){
  if(btn) btn.textContent='SAVED';
 }
 function showNameForm(d,runMs,fresh){
- if(playerName()||el('nameInput')) return;
+ showCompForm(lastDead||{d:d,runMs:runMs,followers:0,roses:0}, pendingName);
+}
+function showCompForm(info, claim){
+ if(el('compForm')) return;
  const box=document.createElement('div');
- box.className='claimRow';
- const input=document.createElement('input');
- input.id='nameInput';
- input.maxLength=15;
- input.placeholder='your name';
- input.autocomplete='off';
- input.autocapitalize='none';
- input.spellcheck=false;
- input.value=playerName();
+ box.className='compForm';
+ box.id='compForm';
+ const handleLabel=document.createElement('label');
+ handleLabel.setAttribute('for','compHandle');
+ handleLabel.textContent='x handle';
+ const handle=document.createElement('input');
+ handle.id='compHandle';
+ handle.maxLength=16;
+ handle.placeholder='@yourhandle';
+ handle.autocomplete='off';
+ handle.autocapitalize='none';
+ handle.spellcheck=false;
+ handle.value=storedHandle()?('@'+storedHandle().replace(/^@+/,'')):'';
+ const walletLabel=document.createElement('label');
+ walletLabel.setAttribute('for','compWallet');
+ walletLabel.textContent='solana wallet (optional)';
+ const wallet=document.createElement('input');
+ wallet.id='compWallet';
+ wallet.maxLength=44;
+ wallet.placeholder='paste a solana address to qualify';
+ wallet.autocomplete='off';
+ wallet.autocapitalize='none';
+ wallet.spellcheck=false;
+ wallet.value=storedWallet();
+ const hint=document.createElement('p');
+ hint.className='compHint';
+ hint.textContent='wallet is optional to play, required for prizes. hold 100,000 $DROOLING to earn the 💧 badge.';
  const err=document.createElement('div');
  err.className='nameErr';
- const btn=document.createElement('button');
- btn.type='button';
- btn.textContent='save';
- async function saveName(){
-  const check=cleanName(input.value);
+ const acts=document.createElement('div');
+ acts.className='compActs';
+ const saveBtn=document.createElement('button');
+ saveBtn.type='button';
+ saveBtn.id='saveComp';
+ saveBtn.textContent='save';
+ const postBtn=document.createElement('button');
+ postBtn.type='button';
+ postBtn.id='postOnX';
+ postBtn.textContent='post on X';
+ async function saveComp(){
+  const check=cleanHandle(handle.value);
   if(!check.ok){err.textContent=String(check.error||'').toLowerCase();return}
-  btn.disabled=true;
+  const wal=cleanWallet(wallet.value);
+  if(!wal.ok){err.textContent=wal.error;return}
+  const d=Number((claim&&claim.d)||info.d||0);
+  const runMs=Number((claim&&claim.runMs)||info.runMs||0);
+  const cats=Number(info.followers||0);
+  const roses=Number(info.roses||0);
+  if(d>0&&!physicsOk(d,runMs,cats,roses)){err.textContent='that run did not count';return}
+  saveBtn.disabled=true;
+  err.textContent='';
+  try{localStorage.setItem('guh_comp_handle',check.name)}catch(e){}
   try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
-  const res=d>0?await submitScore(d,runMs,check.name):{ok:true};
-  if(res&&res.ok){
-   try{localStorage.setItem('guh_score_sent',String(d))}catch(e){}
-   pendingName=null;
-   box.remove();
+  if(wal.wallet){try{localStorage.setItem('guh_comp_wallet',wal.wallet)}catch(e){}}
+  else {try{localStorage.removeItem('guh_comp_wallet')}catch(e){}}
+  if(d>0){
+   const weekly=await submitScore(d,runMs,check.name);
+   if(weekly&&weekly.ok){
+    try{localStorage.setItem('guh_score_sent',String(d))}catch(e){}
+    pendingName=null;
+   }else if(!playerName()){
+    const why={name_taken:'that name is taken',profanity:'pick another name',invalid_name:'letters, numbers, or _',too_fast:'that run did not count',rate:'easy. try again in a minute',banned:'that name is blocked'};
+    err.textContent=(weekly&&why[weekly.error])||'saved here. the board did not take it.';
+    saveBtn.disabled=false;
+    return;
+   }
+  }
+  const phase=compPhase();
+  if(phase.phase!=='during'){
+   err.textContent=phase.phase==='before'?'saved. the comp starts christmas eve.':'saved. the comp has ended.';
+   saveBtn.disabled=false;
    return;
   }
-  const why={name_taken:'that name is taken',profanity:'pick another name',invalid_name:'letters, numbers, or _',too_fast:'that run did not count',rate:'easy. try again in a minute',banned:'that name is blocked'};
-  err.textContent=(res&&why[res.error])||'saved here. the board did not take it.';
-  btn.disabled=false;
+  let holder={ok:true,verified:false,balance:null};
+  if(wal.wallet) holder=await checkHolder(wal.wallet);
+  const submitted=await submitCompScore({
+   handle:check.name,
+   wallet:wal.wallet||null,
+   distance:d,
+   cats:cats,
+   roses:roses,
+   runMs:runMs,
+   holderVerified:!!holder.verified,
+   holderBalance:holder.balance
+  });
+  if(submitted&&submitted.ok){
+   err.textContent=holder.verified?'saved. 💧 holder badge on.':'saved to the comp board.';
+  }else{
+   const why={not_started:'the comp starts christmas eve',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
+   err.textContent=(submitted&&why[submitted.error])||'saved here. the comp board is not open yet.';
+  }
+  saveBtn.disabled=false;
  }
- btn.onclick=saveName;
- input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveName()}});
- box.append(input,btn,err);
+ saveBtn.onclick=saveComp;
+ postBtn.onclick=function(e){e.stopPropagation();postOnX(info)};
+ handle.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveComp()}});
+ wallet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();saveComp()}});
+ acts.append(saveBtn,postBtn);
+ box.append(handleLabel,handle,walletLabel,wallet,hint,acts,err);
  el('panel').appendChild(box);
 }
 async function submitScore(distance,runMs,name){
@@ -890,20 +1053,68 @@ async function submitScore(distance,runMs,name){
   return data;
  }catch(e){return {ok:false,error:'offline'}}
 }
+async function submitCompScore(entry){
+ if(!sb) return {ok:false,error:'offline'};
+ const payload={
+  player_id:playerId(),
+  x_handle:entry.handle,
+  wallet_address:entry.wallet,
+  distance:entry.distance,
+  cats:entry.cats,
+  roses:entry.roses,
+  run_ms:entry.runMs,
+  holder_verified:!!entry.holderVerified,
+  holder_balance:entry.holderBalance
+ };
+ try{
+  const rpc=await sb.rpc('submit_guh_comp_entry',payload);
+  if(!rpc.error&&rpc.data) return rpc.data;
+  const ins=await sb.from('guh_comp_entries').insert([{
+   season_id:GUH_COMP.seasonId,
+   player_id:payload.player_id,
+   x_handle:payload.x_handle,
+   wallet_address:payload.wallet_address,
+   distance:payload.distance,
+   cats:payload.cats,
+   roses:payload.roses,
+   run_ms:payload.run_ms,
+   holder_verified:payload.holder_verified,
+   holder_balance:payload.holder_balance
+  }]);
+  if(ins.error) return {ok:false,error:'offline'};
+  return {ok:true};
+ }catch(e){return {ok:false,error:'offline'}}
+}
+let compClockTimer=0;
 function openBoard(which){
  boardFrom=state==='dead'?'dead':'menu';
- const week=which!=='all';
+ const tab=which==='all'?'all':(which==='comp'?'comp':'week');
  const panel=el('panel');
  panel.className='';
  panel.classList.add('ranks');
- panel.innerHTML='<h1>ranks</h1><div class="tabs"><button type="button" id="tabWeek">this week</button><button type="button" id="tabAll">all time</button></div><p class="reset" id="resetLabel"></p><div class="lb" id="lb"></div><div id="lbMe"></div><button type="button" id="closeBoard" class="ghost">back</button>';
- el('tabWeek').classList.toggle('on',week);
- el('tabAll').classList.toggle('on',!week);
+ panel.innerHTML='<h1>ranks</h1><div class="tabs"><button type="button" id="tabWeek">this week</button><button type="button" id="tabAll">all time</button><button type="button" id="tabComp">comp</button></div><p class="reset" id="resetLabel"></p><div class="compMeta" id="compMeta" hidden></div><div class="lb" id="lb"></div><div id="lbMe"></div><button type="button" id="closeBoard" class="ghost">back</button>';
+ el('tabWeek').classList.toggle('on',tab==='week');
+ el('tabAll').classList.toggle('on',tab==='all');
+ el('tabComp').classList.toggle('on',tab==='comp');
  el('tabWeek').onclick=()=>openBoard('week');
  el('tabAll').onclick=()=>openBoard('all');
- el('resetLabel').textContent=week?'resets monday 00:00 utc':'';
+ el('tabComp').onclick=()=>openBoard('comp');
  el('closeBoard').onclick=()=>{if(boardFrom==='dead') showDead(); else showMenu()};
- fillBoard(week?'guh_weekly':'guh_alltime');
+ if(compClockTimer){clearInterval(compClockTimer);compClockTimer=0}
+ if(tab==='comp'){
+  const meta=el('compMeta');
+  meta.hidden=false;
+  meta.innerHTML='<p class="compClock" id="compClock"></p><p class="compPrizes"></p><p class="compRules">1,500,000 $DROOLING · top 5. hold 100,000 $DROOLING. 1 prize per handle / wallet.</p>';
+  meta.querySelector('.compPrizes').textContent=prizeLine();
+  const tick=function(){const clock=el('compClock'); if(clock) clock.textContent=compPhase().label};
+  tick();
+  compClockTimer=setInterval(tick,1000);
+  el('resetLabel').textContent='';
+  fillCompBoard();
+  return;
+ }
+ el('resetLabel').textContent=tab==='week'?'resets monday 00:00 utc':'';
+ fillBoard(tab==='week'?'guh_weekly':'guh_alltime');
 }
 let boardToken=0;
 async function fillBoard(view){
@@ -957,6 +1168,51 @@ function boardRow(row,id){
  dist.textContent=Number(row.distance).toLocaleString('en-US')+'m';
  line.append(place,name,dist);
  return line;
+}
+async function fillCompBoard(){
+ const token=++boardToken;
+ const box=el('lb');
+ if(!box) return;
+ box.textContent='';
+ const empty=function(msg){
+  const live=el('lb');
+  if(!live) return;
+  live.textContent='';
+  const p=document.createElement('div');
+  p.className='lbSoon';
+  p.textContent=msg||'No comp runs yet — be the first on Christmas Eve';
+  live.appendChild(p);
+  fitBoard();
+ };
+ if(!sb){empty();return}
+ try{
+  const top=await sb.from('guh_comp_public_leaderboard').select('id,x_handle,distance,cats,roses,run_ms,holder_verified,created_at').order('distance',{ascending:false}).order('created_at',{ascending:true}).limit(25);
+  if(token!==boardToken||!el('lb')) return;
+  if(top.error){empty();return}
+  const rows=top.data||[];
+  if(!rows.length){empty();return}
+  const mine=storedHandle().replace(/^@+/,'').toLowerCase();
+  rows.forEach(function(row,i){
+   const line=document.createElement('div');
+   const handle=String(row.x_handle||'').replace(/^@+/,'');
+   line.className='lbRow'+(mine&&handle.toLowerCase()===mine?' me':'');
+   const place=document.createElement('i');
+   place.textContent=String(i+1);
+   const name=document.createElement('span');
+   name.textContent='@'+handle+(row.holder_verified?' ':'');
+   if(row.holder_verified){
+    const drop=document.createElement('span');
+    drop.className='drop';
+    drop.textContent='💧';
+    name.appendChild(drop);
+   }
+   const dist=document.createElement('b');
+   dist.textContent=Number(row.distance).toLocaleString('en-US')+'m';
+   line.append(place,name,dist);
+   el('lb').appendChild(line);
+  });
+  fitBoard();
+ }catch(e){empty()}
 }
 function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function updateFx(){
@@ -1669,7 +1925,7 @@ function canRetry(){
 }
 function retryTapTarget(t){
  if(!t||!t.closest) return true;
- return !t.closest('#panel button,#nameInput,.claimRow,input,textarea');
+ return !t.closest('#panel button,#nameInput,#compHandle,#compWallet,.claimRow,.compForm,input,textarea');
 }
 window.addEventListener('keydown',e=>{
  unlockSound();

@@ -39,6 +39,10 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
 .top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
 .who{font-size:14px}
 .empty{font-family:Caveat,cursive;font-size:26px;color:var(--ink)}
+.wallet{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 2px 8px;font-size:13px;word-break:break-all}
+.wallet code{flex:1 1 180px}
+.speed{font-size:13px;margin:0 2px 8px}
+.speed.flag{color:var(--red)}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -68,6 +72,10 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     <h2>leaderboard</h2>
     <div id="scores"></div>
   </div>
+  <div id="compMod" hidden>
+    <h2>comp entries</h2>
+    <div id="compEntries"></div>
+  </div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -75,6 +83,15 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
   const SUPABASE_URL = 'https://jgpolvnqzuvtwahecrcn.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_x-YausLydZP3oCRralx74A_pI_GExEq';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const GUH_COMP = {
+    seasonId: 'xmas-2026',
+    start: '2026-12-24T20:00:00Z',
+    end: '2026-12-31T20:00:00Z',
+    minHold: 100000,
+    mint: 'B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump',
+    decimals: 6,
+    rpcUrls: ['https://solana-rpc.publicnode.com', 'https://solana.api.pocket.network', 'https://api.mainnet-beta.solana.com']
+  };
   const statusEl = document.getElementById('status');
   const gate = document.getElementById('gate');
   const queue = document.getElementById('queue');
@@ -283,6 +300,156 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     await loadQueues();
   }
 
+  function handleLabel(raw){
+    const name = String(raw || '').replace(/^@+/, '').trim();
+    return name ? '@' + name : '@unknown';
+  }
+  function speedOf(row){
+    const meters = Number(row.distance) || 0;
+    const sec = Math.max(0.001, (Number(row.run_ms) || 0) / 1000);
+    return meters / sec;
+  }
+  async function checkHolder(wallet){
+    if(!wallet) return { ok: true, verified: false, balance: 0 };
+    const body = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'getTokenAccountsByOwner',
+      params: [wallet, { mint: GUH_COMP.mint }, { encoding: 'jsonParsed' }]
+    };
+    for(let i = 0; i < GUH_COMP.rpcUrls.length; i++){
+      try{
+        const res = await fetch(GUH_COMP.rpcUrls[i], {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if(!res.ok) continue;
+        const data = await res.json();
+        if(data.error) continue;
+        const rows = (((data.result || {}).value) || []);
+        let raw = 0;
+        rows.forEach((item) => {
+          const info = item && item.account && item.account.data && item.account.data.parsed && item.account.data.parsed.info;
+          raw += Number(info && info.tokenAmount && info.tokenAmount.amount) || 0;
+        });
+        const balance = raw / Math.pow(10, GUH_COMP.decimals);
+        return { ok: true, verified: balance >= GUH_COMP.minHold, balance: balance };
+      }catch(e){}
+    }
+    return { ok: false, verified: false, balance: null };
+  }
+  function renderCompEntries(rows){
+    const box = document.getElementById('compEntries');
+    box.textContent = '';
+    if(!rows.length){
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'no comp runs yet.';
+      box.appendChild(p);
+      return;
+    }
+    rows.forEach((row) => {
+      const article = document.createElement('article');
+      article.className = 'card';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const who = document.createElement('b');
+      who.textContent = handleLabel(row.x_handle) + (row.holder_verified ? ' 💧' : '');
+      const when = document.createElement('small');
+      when.textContent = (Number(row.distance) || 0).toLocaleString('en-US') + 'm · ' + (Number(row.cats) || 0) + ' cats · ' + (Number(row.roses) || 0) + ' roses';
+      meta.append(who, when);
+      const wallet = document.createElement('div');
+      wallet.className = 'wallet';
+      const code = document.createElement('code');
+      code.textContent = row.wallet_address || 'no wallet pasted';
+      wallet.appendChild(code);
+      if(row.wallet_address){
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn';
+        copy.textContent = 'copy';
+        copy.addEventListener('click', async () => {
+          try{
+            if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(row.wallet_address);
+            copy.textContent = 'copied';
+            setTimeout(() => { copy.textContent = 'copy'; }, 1200);
+          }catch(e){ copy.textContent = 'copy failed'; }
+        });
+        wallet.appendChild(copy);
+      }
+      const speed = document.createElement('p');
+      const mps = speedOf(row);
+      speed.className = 'speed' + (mps > 80 ? ' flag' : '');
+      const secs = ((Number(row.run_ms) || 0) / 1000).toFixed(1);
+      speed.textContent = 'run ' + secs + 's · ' + mps.toFixed(1) + ' m/s' + (row.holder_balance != null ? ' · held ' + Number(row.holder_balance).toLocaleString('en-US') : '');
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      if(row.wallet_address){
+        const recheck = document.createElement('button');
+        recheck.type = 'button';
+        recheck.className = 'btn blue';
+        recheck.textContent = 're-check balance';
+        recheck.addEventListener('click', () => recheckBalance(row, recheck, speed));
+        actions.appendChild(recheck);
+      }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn red';
+      del.textContent = 'delete / disqualify';
+      del.addEventListener('click', () => deleteCompEntry(row, del));
+      actions.appendChild(del);
+      article.append(meta, wallet, speed, actions);
+      box.appendChild(article);
+    });
+  }
+  async function loadCompEntries(){
+    const box = document.getElementById('compEntries');
+    const { data, error } = await sb.from('guh_comp_entries')
+      .select('id,season_id,player_id,x_handle,wallet_address,distance,cats,roses,run_ms,holder_verified,holder_balance,created_at,removed')
+      .eq('season_id', GUH_COMP.seasonId)
+      .eq('removed', false)
+      .order('distance', { ascending: false })
+      .order('created_at', { ascending: true })
+      .limit(100);
+    if(error){
+      box.textContent = '';
+      const p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'comp entries are not in place yet.';
+      box.appendChild(p);
+      return;
+    }
+    renderCompEntries(data || []);
+  }
+  async function recheckBalance(row, btn, speedEl){
+    btn.disabled = true;
+    const old = btn.textContent;
+    btn.textContent = 'checking…';
+    const result = await checkHolder(row.wallet_address);
+    btn.disabled = false;
+    btn.textContent = old;
+    if(!result.ok){
+      setStatus('solana rpc did not answer. try again in a moment.');
+      return;
+    }
+    row.holder_balance = result.balance;
+    row.holder_verified = result.verified;
+    speedEl.textContent = speedEl.textContent.replace(/ · held .*$/, '') + ' · held ' + Number(result.balance).toLocaleString('en-US') + (result.verified ? ' 💧' : '');
+    setStatus(result.verified ? 'wallet still holds 100,000 $DROOLING.' : 'wallet is under 100,000 $DROOLING.');
+  }
+  async function deleteCompEntry(row, btn){
+    if(!window.confirm('delete / disqualify ' + handleLabel(row.x_handle) + '?')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('guh_comp_entries').delete().eq('id', row.id);
+    if(error){
+      setStatus('delete failed.');
+      btn.disabled = false;
+      return;
+    }
+    await loadCompEntries();
+  }
+
   async function enter(){
     const { data } = await sb.auth.getSession();
     const session = data && data.session;
@@ -292,6 +459,7 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
       signOutBtn.hidden = true;
       whoEl.hidden = true;
       document.getElementById('lbMod').hidden = true;
+      document.getElementById('compMod').hidden = true;
       return;
     }
     const email = session.user && session.user.email;
@@ -303,6 +471,7 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
       whoEl.hidden = false;
       whoEl.textContent = email || '';
       document.getElementById('lbMod').hidden = true;
+      document.getElementById('compMod').hidden = true;
       setStatus('this inbox cannot moderate. only the keeper can.');
       return;
     }
@@ -312,8 +481,10 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     whoEl.hidden = false;
     whoEl.textContent = email || '';
     document.getElementById('lbMod').hidden = false;
+    document.getElementById('compMod').hidden = false;
     await loadQueues();
     await loadScores();
+    await loadCompEntries();
   }
 
   document.getElementById('gate').addEventListener('submit', async (event) => {
@@ -347,10 +518,14 @@ input[type="email"]{width:100%;min-height:48px;font-size:16px;padding:10px 12px;
     whoEl.hidden = false;
     whoEl.textContent = 'keeper@example.com';
     document.getElementById('lbMod').hidden = false;
+    document.getElementById('compMod').hidden = false;
     renderScores([
       { player_id: '11111111-1111-4111-8111-111111111111', period: 'all', distance: 4820, guh_players: { name: 'drool_saint' } },
       { player_id: '22222222-2222-4222-8222-222222222222', period: '2026-11-23', distance: 960, guh_players: { name: 'cat_lord' } },
       { player_id: '33333333-3333-4333-8333-333333333333', period: 'all', distance: 410, guh_players: { name: 'blue_line' } }
+    ]);
+    renderCompEntries([
+      { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', x_handle: 'drool_saint', wallet_address: 'B6f27ETGcjgGNB1fqULJbXVmw9FnL8HgBp7R83hmpump', distance: 4820, cats: 18, roses: 4, run_ms: 92000, holder_verified: true, holder_balance: 250000, created_at: '2026-12-25T18:00:00Z' }
     ]);
   }else{
     sb.auth.onAuthStateChange(() => { enter(); });
