@@ -689,7 +689,8 @@ function countWord(n,one,many){
  return v+' '+(v===1?one:many);
 }
 function postText(info){
- return 'I ran '+Number(info.d||0).toLocaleString('en-US')+'m in guh world. '+countWord(info.followers,'cat','cats')+', '+countWord(info.roses,'rose','roses')+'. https://droolingcatmeme.com/guh-world/';
+ const miles=Number(info.d||0).toLocaleString('en-US');
+ return `${miles}m. do not speak to me https://droolingcatmeme.com/guh-world/`;
 }
 function canNativeShare(){
  return !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
