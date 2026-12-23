@@ -696,6 +696,18 @@ function downloadPng(blob,name){
  a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
 }
+function revealInCard(node){
+ const panel=el('panel');
+ if(!panel||!node) return;
+ const fit=function(){
+  const pr=panel.getBoundingClientRect();
+  const nr=node.getBoundingClientRect();
+  if(nr.bottom>pr.bottom-6) panel.scrollTop+=Math.ceil(nr.bottom-pr.bottom+10);
+  if(nr.top<pr.top+6) panel.scrollTop-=Math.ceil(pr.top-nr.top+10);
+ };
+ fit();
+ requestAnimationFrame(fit);
+}
 function showPostNote(){
  let note=el('postNote');
  if(!note){
@@ -706,7 +718,10 @@ function showPostNote(){
   if(acts&&acts.parentNode) acts.parentNode.insertBefore(note,acts.nextSibling);
   else if(el('panel')) el('panel').appendChild(note);
  }
- if(note) note.textContent='score card saved (and copied) — attach it to your post on x.';
+ if(note){
+  note.textContent='score card saved (and copied) — attach it to your post on x.';
+  revealInCard(note);
+ }
 }
 async function postOnX(info){
  const text=postText(info);
@@ -1055,18 +1070,22 @@ function showCompForm(info, claim){
  postBtn.type='button';
  postBtn.id='postOnX';
  postBtn.textContent='post on X';
+ function setCompStatus(msg){
+  err.textContent=msg||'';
+  if(msg) revealInCard(err);
+ }
  async function saveComp(){
   const check=cleanHandle(handle.value);
-  if(!check.ok){err.textContent=String(check.error||'').toLowerCase();return}
+  if(!check.ok){setCompStatus(String(check.error||'').toLowerCase());return}
   const wal=cleanWallet(wallet.value);
-  if(!wal.ok){err.textContent=wal.error;return}
+  if(!wal.ok){setCompStatus(wal.error);return}
   const d=Number((claim&&claim.d)||info.d||0);
   const runMs=Number((claim&&claim.runMs)||info.runMs||0);
   const cats=Number(info.followers||0);
   const roses=Number(info.roses||0);
-  if(d>0&&!physicsOk(d,runMs,cats,roses)){err.textContent='that run did not count';return}
+  if(d>0&&!physicsOk(d,runMs,cats,roses)){setCompStatus('that run did not count');return}
   saveBtn.disabled=true;
-  err.textContent='';
+  setCompStatus('');
   try{localStorage.setItem('guh_comp_handle',check.name)}catch(e){}
   try{localStorage.setItem('guh_player_name',check.name)}catch(e){}
   if(wal.wallet){try{localStorage.setItem('guh_comp_wallet',wal.wallet)}catch(e){}}
@@ -1078,14 +1097,14 @@ function showCompForm(info, claim){
     pendingName=null;
    }else if(!playerName()){
     const why={name_taken:'that name is taken',profanity:'pick another name',invalid_name:'letters, numbers, or _',too_fast:'that run did not count',rate:'easy. try again in a minute',banned:'that name is blocked'};
-    err.textContent=(weekly&&why[weekly.error])||'saved here. the board did not take it.';
+    setCompStatus((weekly&&why[weekly.error])||'saved here. the board did not take it.');
     saveBtn.disabled=false;
     return;
    }
   }
   const phase=compPhase();
   if(phase.phase!=='during'){
-   err.textContent=phase.phase==='before'?'saved. the Guh World Run has not started.':'saved. the comp has ended.';
+   setCompStatus(phase.phase==='before'?'saved. the Guh World Run has not started.':'saved. the comp has ended.');
    saveBtn.disabled=false;
    return;
   }
@@ -1102,10 +1121,10 @@ function showCompForm(info, claim){
    holderBalance:holder.balance
   });
   if(submitted&&submitted.ok){
-   err.textContent=holder.verified?'saved. 💧 holder badge on.':'saved to the comp board.';
+   setCompStatus(holder.verified?'saved. 💧 holder badge on.':'saved to the comp board.');
   }else{
    const why={not_started:'the Guh World Run has not started',ended:'the comp has ended',too_fast:'that run did not count',invalid_handle:'letters, numbers, or _',invalid_wallet:'paste a valid solana address'};
-   err.textContent=(submitted&&why[submitted.error])||'saved here. the comp board is not open yet.';
+   setCompStatus((submitted&&why[submitted.error])||'saved here. the comp board is not open yet.');
   }
   saveBtn.disabled=false;
  }
